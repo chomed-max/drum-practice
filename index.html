@@ -102,7 +102,7 @@ summary{min-height:44px;cursor:pointer;display:list-item;align-content:center}
 <div style="display:grid;gap:2px;max-width:460px"><label for="late" style="font-weight:600">Match light to sound: <span id="latev"></span></label><input id="late" type="range" min="-50" max="500" step="10"><p class="soft">Fix delay, beside Play, sets this for you. If the light still moves before you hear the hit, slide right.</p></div></div></details></section></div></main>
 <main id="song">
 <div id="stage">
- <div class="row"><input id="name" type="text" aria-label="Song name" autocomplete="off"><div class="row"><button id="zoom" aria-pressed="false">Zoom in</button><button id="del">Delete song</button></div></div>
+ <div class="row"><input id="name" type="text" aria-label="Song name" autocomplete="off"><div class="row"><button id="zoom" aria-pressed="false">Zoom in</button><button id="copy">Copy to iPhone or iPad</button><button id="del">Delete song</button></div></div>
  <canvas id="wave" aria-label="Song waveform. Tap to jump, drag to loop a section."></canvas>
  <div class="row"><p id="hint">Tap to jump. Drag across to loop a section.</p><p id="saved" style="font-size:15px;font-weight:600"></p></div>
 </div>
@@ -267,15 +267,17 @@ async function savedNote() {
 async function show(st) {
   len = st[0][0].length / SR; peaks = st.map(peak); pcm = st.length === 1 ? st[0].map(c => c.slice()) : null;
   state = { pos: 0, playing: false, count: 0, at: 0 }; gain = [1, 1, 1, 1]; solo = -1;
-  send({ stems: st }, [...new Set(st.flat().map(c => c.buffer))]); $('name').value = song.name; $('del').hidden = song.id === 'demo'; $('del').textContent = 'Delete song'; $('ramp').checked = false;
+  send({ stems: st }, [...new Set(st.flat().map(c => c.buffer))]); $('name').value = song.name; $('del').hidden = $('copy').hidden = song.id === 'demo'; copyIdle(); $('del').textContent = 'Delete song'; $('ramp').checked = false;
   list(); parts(); rate(song.rate || 100); loopSet(song.loop || null, song.loopOn); click(); secs(); sheet(); found(); savedNote();
 }
 const PART = [[/vocal|voice|acapella/i, 0], [/drum/i, 1], [/bass/i, 2], [/other|music|guitar|piano|rest/i, 3]];
 async function addFiles(files) {
   files = [...files]; if (!files.length) return;
   if (busy) return say('Wait for the split to finish first.');
-  audio();
-  const id = f => 's' + Date.now() + Math.random().toString(36).slice(2, 6), clean = n => n.replace(/(\.(mp3|m4a|aac|wav|flac|aiff?|txt|download|bin))+$/i, '').replace(/^\d+[\s._-]+/, '').replace(/_/g, ' ').trim();
+  audio().catch(() => {});
+  const packs = []; for (const f of files) if (await isPack(f)) packs.push(f);
+  if (packs.length) { let last; for (const f of packs) try { last = await unpack(f); } catch (e) { return say(f.name + ' could not be added: ' + e.message + '.', true); } files = files.filter(f => !packs.includes(f)); if (!files.length) { await openSong(last.id); return say(last.name + ' is ready on this device.'); } }
+  const id = f => 's' + Date.now() + Math.random().toString(36).slice(2, 6), clean = n => n.replace(/(\.(mp3|m4a|aac|wav|flac|aiff?|txt|download|bin|drumsong))+$/i, '').replace(/^\d+[\s._-]+/, '').replace(/_/g, ' ').trim();
   const slots = files.map(f => (PART.find(p => p[0].test(f.name)) || [])[1]);
   let first = null;
   if (files.length > 1 && files.length <= 4 && slots.every(x => x !== undefined) && new Set(slots).size === files.length) {
@@ -295,6 +297,62 @@ async function addFiles(files) {
   }
   if (first) { await openSong(first.id); if (!first.bpm) await findBpm(); }
 }
+/* A song file for the person's other devices: header, then each part, then sheet music.
+   Parts are lossless: difference from the last sample, high and low bytes apart, gzip. */
+const MAGIC = 'DRUMSONG1\n', GZ = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+const through = async (blob, t) => new Response(blob.stream().pipeThrough(t)).blob();
+async function squeeze(a) {
+  const n = a.length, o = new Uint8Array(2 * n); let q = 0; for (let i = 0; i < n; i++) { const d = a[i] - q & 65535; q = a[i]; o[i] = d >> 8; o[n + i] = d & 255; }
+  const b = new Blob([o]); return GZ ? through(b, new CompressionStream('gzip')) : b;
+}
+async function unsqueeze(b, n, gz) {
+  if (gz) { if (!GZ) throw new Error('this device needs a newer version of iOS'); b = await through(b, new DecompressionStream('gzip')); }
+  const o = new Uint8Array(await b.arrayBuffer()); if (o.length !== 2 * n) throw new Error('the file is incomplete');
+  const a = new Int16Array(n); let q = 0; for (let i = 0; i < n; i++) a[i] = q = q + (o[i] << 8 | o[n + i]) << 16 >> 16; return a;
+}
+let packed = null;
+async function pack(s, tick) {
+  const body = [], head = { v: 1, meta: s, parts: [], sheets: [], beats, names: mineLib };
+  if (s.split) for (let i = 0; i < 4; i++) { const p = await getAudio(s.id, i); if (!p) throw new Error('the parts are not saved on this device'); const c = []; for (const ch of p) { const b = await squeeze(ch); body.push(b); c.push(b.size); tick((i * 2 + c.length) / 8); } head.parts.push({ n: p[0].length, gz: GZ, c }); }
+  else { const f = await get('audio', s.id); if (!(f instanceof Blob)) throw new Error('the song is not saved on this device'); body.push(f); head.file = { size: f.size, type: f.type }; }
+  for (const f of (await get('sheet', s.id)) || []) { body.push(f); head.sheets.push({ size: f.size, type: f.type }); }
+  const h = new TextEncoder().encode(JSON.stringify(head)), z = new Uint8Array(4); new DataView(z.buffer).setUint32(0, h.length);
+  return new File([MAGIC, z, h, ...body], s.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 60) + '.drumsong', { type: 'application/octet-stream' });
+}
+const isPack = async f => (await f.slice(0, MAGIC.length).text()) === MAGIC;
+async function unpack(f) {
+  let at = MAGIC.length + 4; const n = new DataView(await f.slice(at - 4, at).arrayBuffer()).getUint32(0), head = JSON.parse(await f.slice(at, at += n).text()), m = head.meta;
+  if (head.v !== 1) throw new Error('it was made by a newer version of the app'); if (!/^s\w+$/.test(m.id)) throw new Error('the file is damaged');
+  const take = k => { if (at + k > f.size) throw new Error('the file is incomplete. Let iCloud finish downloading it first'); return f.slice(at, at += k); };
+  const old = songs.find(x => x.id === m.id), room = () => { throw new Error('there is not enough free space'); };
+  if (head.parts.length) {
+    const st = []; for (const p of head.parts) st.push([p, p.c.map(take)]);
+    const pages = head.sheets.map(x => new Blob([take(x.size)], { type: x.type }));
+    const fresh = !old || !old.split;
+    try { for (let i = 0; i < st.length; i++) { say('Adding ' + m.name + ', part ' + (i + 1) + ' of ' + st.length + '…', true); const ch = []; for (const b of st[i][1]) ch.push(await unsqueeze(b, st[i][0].n, st[i][0].gz)); if (!await put('audio', m.id + ':' + i, ch)) room(); } if (!await put('audio', m.id, { parts: st.length })) room(); }
+    catch (e) { for (let i = 0; i < 4; i++) { mem.audio.delete(m.id + ':' + i); if (fresh) await drop('audio', m.id + ':' + i); } throw e; }
+    if (pages.length) await put('sheet', m.id, pages);
+  } else {
+    const b = new Blob([await take(head.file.size).arrayBuffer()], { type: head.file.type }), pages = []; for (const x of head.sheets) pages.push(new Blob([await take(x.size).arrayBuffer()], { type: x.type }));
+    if (!old || !old.split) { if (!await put('audio', m.id, b)) room(); } if (old && old.split) m.split = true; if (pages.length) await put('sheet', m.id, pages);
+  }
+  await put('meta', m.id, m); if (old) songs[songs.indexOf(old)] = m; else songs.push(m);
+  for (const b of head.beats || []) if (/^b\d+$/.test(b.id) && !beats.some(x => x.id === b.id)) { beats.push(b); await put('beats', b.id, b); }
+  for (const b of LIB) { const x = (head.names || {})[b.id]; if (x && !mineLib[b.id]) { mineLib[b.id] = x; b.name = String(x.name || b.name); b.bpm = +x.bpm || b.bpm; } } try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {}
+  return m;
+}
+const copyIdle = () => { packed = null; $('copy').disabled = false; $('copy').textContent = 'Copy to iPhone or iPad'; $('copy').setAttribute('aria-pressed', false); };
+$('copy').onclick = async () => {
+  if (busy) return say('Wait for the split to finish first.');
+  if (packed) { const f = packed;
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+      say('On the other device, open the app, tap Add song and choose ' + f.name + '.', true); copyIdle();
+    } catch (e) { if (e.name !== 'AbortError') say('The file could not be shared: ' + e.message, true); } return; }
+  const s = song; $('copy').disabled = true; $('copy').textContent = 'Preparing…';
+  try { const f = await pack(s, d => { if (song === s) $('copy').textContent = 'Preparing ' + Math.round(d * 100) + '%'; }); if (song !== s) return; packed = f; $('copy').disabled = false; $('copy').textContent = 'Save file, ' + Math.max(1, Math.round(f.size / 1e6)) + ' MB'; $('copy').setAttribute('aria-pressed', true); say('Ready. Tap Save file, then Save to Files and choose iCloud Drive.', true); }
+  catch (e) { copyIdle(); say('Could not prepare the song: ' + e.message + '.', true); }
+};
 async function findBpm() {
   const s = song; $('now').textContent = 'Finding the tempo…';
   let st = pcm || (s.id === 'demo' ? demo()[1] : await getAudio(s.id, 1)); if (!st) return click();
