@@ -25,7 +25,7 @@ button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .btn:focus-within{outline:3px solid var(--brass)}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
-input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}
+input[type=text],input[type=number],input[type=password],select{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--act)}
 h1{font-size:19px;margin:0;font-weight:750;font-stretch:112%;flex:1 0 auto}
 h2{font-size:21px;line-height:1.15;margin:0;font-weight:750;font-stretch:108%}
@@ -97,9 +97,12 @@ summary{min-height:44px;cursor:pointer;display:list-item;align-content:center}
 <div class="cols">
 <section style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2>Notation for this beat</h2><div class="row"><button id="bsmall">Smaller</button><button id="bbig">Larger</button><label class="btn">Add PDF or photos<input id="baddsheet" type="file" multiple accept="application/pdf,image/*"></label></div></div><p id="bsheetnote" class="soft"></p><div id="bpages"></div></section>
 <section><h2>Priority</h2><div id="pinned" style="display:grid;gap:8px"></div></section>
-<section><h2>Your beats</h2><div id="mine" class="row" style="display:grid;gap:8px"></div><button id="bnew" style="justify-self:start">New empty beat</button></section>
+<section><h2>Your beats</h2><p id="synct" class="soft" role="status" hidden></p><div id="mine" class="row" style="display:grid;gap:8px"></div><button id="bnew" style="justify-self:start">New empty beat</button></section>
 <section style="grid-column:1/-1"><h2>Beats to practice, easiest first</h2><div id="lib"></div></section>
-<section><h2>Beats on your other devices</h2><p class="soft">Each device keeps its own beats. Save them to iCloud Drive as one file, then open that file on the other device.</p><div class="row"><button id="bsend">Copy beats to iPhone or iPad</button><label class="btn">Add beats from a file<input id="bget" type="file"></label></div></section>
+<section><h2>Beats on your other devices</h2>
+<form id="keyf" style="display:grid;gap:8px"><label for="key" style="font-weight:600">Automatic sync</label><p class="soft">Paste your drum-beats key from GitHub. You do this once on each device.</p><div class="row"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 200px;min-width:0"><button id="keyb">Turn on sync</button></div></form>
+<div id="syncon" class="row" hidden><button id="syncnow">Sync now</button><button id="syncoff">Turn off on this device</button></div>
+<p class="soft">You can also save all your beats to iCloud Drive as one file, as a backup or to open on another device.</p><div class="row"><button id="bsend">Copy beats to iPhone or iPad</button><label class="btn">Add beats from a file<input id="bget" type="file"></label></div></section>
 <section><details id="opts"><summary><h2 style="display:inline">Practice options</h2></summary><div style="display:grid;gap:12px;padding-top:12px"><label class="c"><input id="bx" type="checkbox">Coloured boxes of 4</label><div class="row" id="lanes"></div><div class="row"><b>Cymbal sound</b><span class="row" id="cym"></span></div><label class="c"><input id="bci" type="checkbox" checked>Count me in, 1 to 8</label><label class="c"><input id="bck" type="checkbox">Click on 1, 3, 5 and 7</label><label class="c"><input id="brp" type="checkbox">Speed up 2 BPM every 4 rounds</label>
 <div style="display:grid;gap:2px;max-width:460px"><label for="late" style="font-weight:600">Match light to sound: <span id="latev"></span></label><input id="late" type="range" min="-50" max="500" step="10"><p class="soft">Fix delay, beside Play, sets this for you. If the light still moves before you hear the hit, slide right.</p></div></div></details></section></div></main>
 <main id="song">
@@ -342,17 +345,111 @@ async function unpack(f) {
   await mergeBeats(head);
   return m;
 }
+/* Automatic sync: one beats.json and the notation files in the person's own private GitHub repository.
+   Every item carries the time it last changed and the newest wins, so either device can go first.
+   The key stays in this browser's storage and is only ever sent to api.github.com. */
+const jot = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, recall = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+let gone = recall('drum-gone'), pinAt = recall('drum-pin-at'), pageIx = recall('drum-pages'), key = ''; try { key = localStorage.getItem('drum-key') || ''; } catch {}
+const REPO = 'https://api.github.com/repos/' + (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'chomed-max') + '/drum-beats', BIGGEST = 30e6;
+let syncing = false, again = false, syncT, lastSync = 0, trouble = '', halted = false, skipped = 0;
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join() + '}' : JSON.stringify(v);
+const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t); };
+const digest = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
+class Snag extends Error { constructor(m, stop) { super(m); this.stop = stop; } }
+async function hub(path, o = {}) {
+  let q; const stop = new AbortController, t = setTimeout(() => stop.abort(), 90000);
+  try { q = await fetch(REPO + path, { method: o.method, body: o.body, cache: 'no-store', signal: stop.signal, headers: { Authorization: 'Bearer ' + (o.key || key), Accept: o.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } }); const v = q.ok ? await (o.raw ? q.blob() : q.json()) : null; if (q.ok) return { ok: true, v }; }
+  catch { throw new Snag('Offline. Your beats are safe here and will sync later.'); } finally { clearTimeout(t); }
+  if (q.status === 401) throw new Snag('The GitHub key has expired or is not right. Paste a new key under Automatic sync.', true);
+  if (q.status === 429 || (q.status === 403 && q.headers.get('x-ratelimit-remaining') === '0')) throw new Snag('GitHub asked us to slow down. Sync will try again later.');
+  if (q.status === 403) throw new Snag('The GitHub key can read but not save. It needs Contents set to Read and write.', true);
+  if (q.status >= 500) throw new Snag('GitHub is not answering. Sync will try again later.');
+  return { ok: false, status: q.status };
+}
+async function checkKey(k) {
+  const q = await hub('', { key: k }); if (!q.ok) throw new Snag('This key does not open a repository called drum-beats. Check that it exists and that the key was given access to it.', true);
+  if (q.v.private !== true) throw new Snag('The drum-beats repository is public, so anyone could see your notation. Make it private first.', true);
+}
+const allBeats = () => [...LIB, ...beats];
+async function mine() { // everything on this device in the shape that is shared
+  const d = { v: 1, beats: {}, names: {}, pins: {}, gone: { ...gone }, pages: {} }; skipped = 0;
+  for (const b of allBeats()) { const v = await get('sheet', 'beat:' + b.id); if (!v) continue;
+    if (!pageIx[b.id] || pageIx[b.id].at !== v.at) { const files = []; for (const f of v.files) files.push({ h: await digest(f), size: f.size, type: f.type }); pageIx[b.id] = { at: v.at, files }; jot('drum-pages', pageIx); }
+    if (v.files.some(f => f.size > BIGGEST)) skipped++; else d.pages[b.id] = pageIx[b.id]; }
+  for (const b of beats) d.beats[b.id] = { ...b, at: b.at || 0 }; for (const k in mineLib) d.names[k] = { ...mineLib[k], at: mineLib[k].at || 0 };
+  for (const id of new Set([...pins, ...Object.keys(pinAt), 'green'])) d.pins[id] = { on: pins.includes(id), at: pinAt[id] || (id === 'green' && !pins.includes(id) ? 1 : 0) };
+  return JSON.parse(JSON.stringify(d));
+}
+const barOk = x => x && ['c', 's', 'k'].every(l => /^[.xgt]{16}$/.test(x[l])), hexOk = f => f && /^[0-9a-f]{64}$/.test(f.h);
+function join(a, b) { // newest of each item; b wins a tie, so both devices settle on the same answer
+  const o = { v: 1, beats: {}, names: {}, pins: {}, gone: {}, pages: {} }, pick = (x, y) => !y ? x : !x ? y : (x.at || 0) > (y.at || 0) ? x : y;
+  for (const part of ['beats', 'names', 'pins', 'pages']) for (const k of new Set([...Object.keys(a[part] || {}), ...Object.keys(b[part] || {})])) o[part][k] = pick((a[part] || {})[k], (b[part] || {})[k]);
+  for (const k of new Set([...Object.keys(a.gone || {}), ...Object.keys(b.gone || {})])) o.gone[k] = Math.max((a.gone || {})[k] || 0, (b.gone || {})[k] || 0);
+  for (const k in o.gone) { if (o.beats[k] && (o.beats[k].at || 0) > o.gone[k]) delete o.gone[k]; else { delete o.beats[k]; delete o.pages[k]; delete o.pins[k]; } }
+  for (const k in o.beats) { const x = o.beats[k]; if (!/^b\d+$/.test(k) || x.id !== k || !Array.isArray(x.bars) || !x.bars.length || !x.bars.every(barOk)) throw new Snag('The synced beats have something this version cannot read. Close and reopen the app to update it.', true); }
+  return o;
+}
+async function applyDoc(m, files) { // checks each item against what is here now, since the person may have changed it meanwhile
+  let changed = false, pagesNew = false; const cur = beat.id;
+  for (const k in m.beats) { const x = m.beats[k], i = beats.findIndex(b => b.id === k); if ((gone[k] || 0) >= (x.at || 0) && gone[k]) continue;
+    if (i >= 0 && ((beats[i].at || 0) > (x.at || 0) || canon({ ...beats[i], at: beats[i].at || 0 }) === canon(x))) continue;
+    const c = structuredClone(x); if (i < 0) beats.push(c); else beats[i] = c; if (cur === k) { beat = c; only = half = -1; } delete gone[k]; changed = true; if (!await put('beats', k, c)) throw new Snag('This device is out of space, so new beats could not be saved.', true); }
+  for (const k in m.gone) { const i = beats.findIndex(b => b.id === k); if (i >= 0 && (beats[i].at || 0) > m.gone[k]) continue; gone[k] = m.gone[k]; if (i < 0) continue; beats.splice(i, 1); if (cur === k) { beat = LIB[0]; editing = false; only = half = -1; } changed = true; await drop('beats', k); await drop('sheet', 'beat:' + k); }
+  for (const b of LIB) { const x = m.names[b.id], y = mineLib[b.id]; if (x && (!y || (x.at || 0) >= (y.at || 0)) && (b.name !== x.name || b.bpm !== x.bpm)) { mineLib[b.id] = x; b.name = String(x.name || b.name); b.bpm = +x.bpm || b.bpm; changed = true; } }
+  for (const k in m.pins) { const x = m.pins[k]; if ((x.at || 0) < (pinAt[k] || 0)) continue; if (x.at) pinAt[k] = x.at; if (x.on !== pins.includes(k)) { pins = x.on ? [...pins, k] : pins.filter(p => p !== k); changed = true; } }
+  jot('drum-gone', gone); jot('drum-lib', mineLib); jot('drum-pins', pins); jot('drum-pin-at', pinAt);
+  for (const k in files) { const now = await get('sheet', 'beat:' + k); if (now && now.at > m.pages[k].at) continue; if (!allBeats().some(b => b.id === k)) continue; if (!await put('sheet', 'beat:' + k, { at: m.pages[k].at, files: files[k] })) throw new Snag('This device is out of space, so new notation could not be saved.', true); pageIx[k] = m.pages[k]; jot('drum-pages', pageIx); if (beat.id === k) pagesNew = true; }
+  if (changed) { const f = document.activeElement, typing = f && /^(bname|bbpm)$/.test(f.id) && beat.id === cur && f.value; showBeat(); if (typing) f.value = typing; }
+  if (pagesNew) beatSheet(true);
+}
+async function syncRound() {
+  const q = await hub('/contents/beats.json'); if (!q.ok && q.status !== 404) throw new Snag('GitHub refused the request (' + q.status + '). Sync will try again later.');
+  let far = null; if (q.ok) { try { far = JSON.parse(await (await fetch('data:application/json;base64,' + q.v.content.replace(/\s/g, ''))).text()); } catch { throw new Snag('The synced beats could not be read, so nothing was changed.', true); } if (far.v !== 1) throw new Snag('Another device has a newer version of the app. Close and reopen the app to update it.', true); }
+  const here = await mine(), m = join(here, far || {}), files = {};
+  for (const k in m.pages) { const p = m.pages[k], h = here.pages[k]; if (h && h.at === p.at && canon(h) === canon(p)) continue; if (!p.files.every(hexOk)) continue; const mineNow = await get('sheet', 'beat:' + k); if (mineNow && mineNow.at > p.at) continue;
+    files[k] = []; for (const f of p.files) { const g = await hub('/contents/pages/' + f.h, { raw: true }); if (!g.ok) throw new Snag('One notation page is still on its way. Sync will try again later.'); const b = new Blob([g.v], { type: f.type }); if (await digest(b) !== f.h) throw new Snag('One notation page did not arrive complete. Sync will try again later.'); files[k].push(b); } }
+  if (bt) { again = true; return true; } await applyDoc(m, files);
+  if (far && canon(far) === canon(m)) return true;
+  const there = new Set(Object.values((far || {}).pages || {}).flatMap(p => p.files.map(f => f.h)));
+  for (const k in m.pages) { if (!here.pages[k] || here.pages[k].at !== m.pages[k].at) continue; const own = await get('sheet', 'beat:' + k); if (!own || own.at !== m.pages[k].at) { again = true; return true; }
+    for (let i = 0; i < own.files.length; i++) { const h = m.pages[k].files[i].h; if (there.has(h)) continue; const u = await hub('/contents/pages/' + h, { method: 'PUT', body: JSON.stringify({ message: 'Add notation', content: await b64(own.files[i]) }) }); if (!u.ok && u.status === 409) return false; if (!u.ok && u.status !== 422) throw new Snag('GitHub did not accept a notation page (' + u.status + '). Sync will try again later.'); there.add(h); } }
+  const u = await hub('/contents/beats.json', { method: 'PUT', body: JSON.stringify({ message: 'Update beats', content: await b64(new Blob([JSON.stringify(m)])), sha: q.ok ? q.v.sha : undefined }) });
+  if (u.ok) return true; if (u.status === 409 || u.status === 422) return false; // the other device saved first: read again and merge
+  throw new Snag(u.status === 404 ? 'The GitHub key cannot save to drum-beats. It needs Contents set to Read and write.' : 'GitHub did not accept the beats (' + u.status + '). Sync will try again later.', u.status === 404);
+}
+async function sync() {
+  if (!key) return; if (syncing || bt) { again = true; return; } clearTimeout(syncT); syncing = true; again = false; const k = key; showSync();
+  try { let ok = false; for (let i = 0; i < 5 && !ok; i++) { if (i) await new Promise(r => setTimeout(r, 300 * i + Math.random() * 500)); ok = await syncRound(); } if (!ok) throw new Snag('Another device is saving too. Sync will try again shortly.'); trouble = ''; halted = false; lastSync = Date.now(); }
+  catch (e) { if (key === k) { trouble = e instanceof Snag ? e.message : 'Sync stopped: ' + e.message; halted = !!e.stop; } }
+  syncing = false; showSync(); if (again && !bt) soon();
+}
+function soon() { if (!key) return; clearTimeout(syncT); syncT = setTimeout(sync, 3000); }
+function showSync() {
+  $('synct').hidden = !key; $('keyf').hidden = !!key && !halted; $('syncon').hidden = !key; const m = Math.floor((Date.now() - lastSync) / 60000);
+  const t = syncing ? 'Syncing beats…' : trouble || (lastSync ? 'Beats synced ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : 'earlier today') + (skipped ? '. Notation for ' + skipped + ' beat' + (skipped > 1 ? 's' : '') + ' is too large to sync' : '') : 'Waiting to sync'); if ($('synct').textContent !== t) $('synct').textContent = t;
+}
+$('keyf').onsubmit = async e => {
+  e.preventDefault(); const k = $('key').value.trim(); if (!k) return say('Paste your key first.'); if (!/^[\w-]+$/.test(k)) return say('That does not look like a GitHub key. Copy it again from GitHub.', true); $('keyb').disabled = true; $('keyb').textContent = 'Checking…';
+  try { await checkKey(k); key = k; $('key').value = ''; trouble = ''; try { localStorage.setItem('drum-key', k); } catch {} await sync(); say(trouble || 'Sync is on. Your beats now update by themselves.', !!trouble); } catch (x) { say(x.message, true); }
+  $('keyb').disabled = false; $('keyb').textContent = 'Turn on sync'; showSync();
+};
+$('syncnow').onclick = () => { if (bt) return say('Stop the beat first, then sync.'); sync(); };
+$('syncoff').onclick = () => { key = ''; trouble = ''; lastSync = 0; clearTimeout(syncT); try { localStorage.removeItem('drum-key'); } catch {} showSync(); say('Sync is off on this device. Your beats are still here.'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (syncT) { clearTimeout(syncT); syncT = 0; sync(); } } else if (Date.now() - lastSync > 5000) sync(); });
+addEventListener('online', () => sync()); setInterval(() => { if (document.hidden) return; showSync(); if (!$('beats').hidden && !bt && !halted && Date.now() - lastSync > 60000) sync(); }, 30000);
+
 /* beats from another device: new ones are added, and where both have one the latest change wins. Nothing is deleted. */
-async function mergeBeats(h) {
+async function mergeBeats(h, revive) {
   let added = 0, changed = 0; const bar = x => x && ['c', 's', 'k'].every(l => /^[.xgt]{16}$/.test(x[l]));
   for (const b of h.beats || []) {
     if (!/^b\d+$/.test(b.id) || !Array.isArray(b.bars) || !b.bars.length || !b.bars.every(bar)) continue; b.name = String(b.name); b.bpm = +b.bpm || 70;
+    if (gone[b.id]) { if (!revive) continue; b.at = Date.now(); }
     const i = beats.findIndex(x => x.id === b.id); if (i >= 0 && (b.at || 0) <= (beats[i].at || 0)) continue;
     if (i < 0) { beats.push(b); added++; } else { if (beat === beats[i]) beat = b; beats[i] = b; changed++; }
     if (!await put('beats', b.id, b)) throw new Error('there is not enough free space');
   }
   for (const b of LIB) { const x = (h.names || {})[b.id], y = mineLib[b.id]; if (x && (!y || (x.at || 0) > (y.at || 0))) { mineLib[b.id] = x; b.name = String(x.name || b.name); b.bpm = +x.bpm || b.bpm; changed++; } }
-  try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {}
+  try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} soon();
   return { added, changed };
 }
 const BMAGIC = 'DRUMBEATS1\n'; let bpacked = null;
@@ -368,11 +465,11 @@ async function unpackBeats(f) {
   const cut = () => { throw new Error('the file is incomplete. Let iCloud finish downloading it first'); }; if (at + n > f.size) cut();
   const h = JSON.parse(await f.slice(at, at += n).text()); if (h.v !== 1) throw new Error('it was made by a newer version of the app');
   if (at + h.pages.reduce((a, p) => a + p.files.reduce((c, x) => c + x.size, 0), 0) > f.size) cut();
-  stopBeat(); const done = await mergeBeats(h); let pages = 0;
+  stopBeat(); const done = await mergeBeats(h, true); let pages = 0;
   for (const p of h.pages) { const files = []; for (const x of p.files) files.push(new Blob([await f.slice(at, at += x.size).arrayBuffer()], { type: x.type }));
     if (![...LIB, ...beats].some(b => b.id === p.id)) continue; const had = await get('sheet', 'beat:' + p.id); if (had && had.at >= p.at) continue; if (!await put('sheet', 'beat:' + p.id, { at: p.at, files })) throw new Error('there is not enough free space'); pages++; }
   pins = [...new Set([...pins, ...(h.pins || []).filter(x => [...LIB, ...beats].some(b => b.id === x))])]; try { localStorage.setItem('drum-pins', JSON.stringify(pins)); } catch {}
-  only = half = -1; showBeat(); beatSheet(true); return { ...done, pages };
+  only = half = -1; showBeat(); beatSheet(true); soon(); return { ...done, pages };
 }
 const sendIdle = () => { bpacked = null; $('bsend').disabled = false; $('bsend').textContent = 'Copy beats to iPhone or iPad'; $('bsend').setAttribute('aria-pressed', false); };
 $('bsend').onclick = async () => {
@@ -511,7 +608,7 @@ async function beatSheet(force) {
   $('bpages').replaceChildren(); $('bsmall').hidden = $('bbig').hidden = !files.length; $('bsheetnote').textContent = files.length ? '' : 'Add a PDF or photos of your notation and they stay with this beat.';
   for (const f of files) {
     const g = document.createElement('figure'), x = document.createElement('button'); x.textContent = 'Remove'; $('bpages').append(g);
-    x.onclick = async () => { if (x.textContent === 'Remove') { x.textContent = 'Tap again to remove'; setTimeout(() => x.textContent = 'Remove', 4000); return; } const now = await get('sheet', 'beat:' + id); await put('sheet', 'beat:' + id, { at: Date.now(), files: now.files.filter((_, i) => i !== files.indexOf(f)) }); beatSheet(true); };
+    x.onclick = async () => { if (x.textContent === 'Remove') { x.textContent = 'Tap again to remove'; setTimeout(() => x.textContent = 'Remove', 4000); return; } const now = await get('sheet', 'beat:' + id); await put('sheet', 'beat:' + id, { at: Date.now(), files: now.files.filter((_, i) => i !== files.indexOf(f)) }); soon(); beatSheet(true); };
     try { await drawPages(f, c => { g.append(c); bfit(); }, () => me !== bturn); } catch { if (me === bturn) $('bsheetnote').textContent = 'One of these pages could not be opened.'; }
     if (me !== bturn) return; g.append(x);
   }
@@ -519,7 +616,7 @@ async function beatSheet(force) {
 async function addBeatSheet(f) {
   f = [...f]; if (!f.length) return; const id = beat.id, had = await get('sheet', 'beat:' + id);
   const ok = await put('sheet', 'beat:' + id, { at: Date.now(), files: [...(had ? had.files : []), ...await toBlobs(f)] });
-  if (!ok) say('These pages could not be saved on this device. They will be gone when you close the app.', true); if (beat.id === id) beatSheet(true);
+  if (!ok) say('These pages could not be saved on this device. They will be gone when you close the app.', true); soon(); if (beat.id === id) beatSheet(true);
 }
 $('baddsheet').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addBeatSheet(f); };
 $('addsheet').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; addSheet(f); };
@@ -581,7 +678,7 @@ const own = () => beat.id[0] === 'b';
 /* built-in beats keep their pattern; a new name or tempo is remembered beside them */
 let mineLib = {}; try { mineLib = JSON.parse(localStorage.getItem('drum-lib')) || {}; } catch {}
 for (const b of LIB) { const m = mineLib[b.id]; if (m) { b.name = m.name || b.name; b.bpm = m.bpm || b.bpm; } }
-const saveBeat = () => { beat.at = Date.now(); if (own()) return put('beats', beat.id, beat); mineLib[beat.id] = { name: beat.name, bpm: beat.bpm, at: beat.at }; try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} };
+const saveBeat = () => { beat.at = Date.now(); soon(); if (own()) return put('beats', beat.id, beat); mineLib[beat.id] = { name: beat.name, bpm: beat.bpm, at: beat.at }; try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} };
 function showBeat() {
   if (bpacked) sendIdle();
   if (!own()) editing = false; $('bname').value = beat.name; $('bbpm').value = beat.bpm; $('bdel').hidden = $('edit').hidden = !own(); $('bdel').textContent = 'Delete beat';
@@ -596,7 +693,7 @@ function showBeat() {
   $('lanes').innerHTML = Object.keys(LANE).map(l => `<button data-h="${l}" aria-pressed="${!hush[l]}">${LANE[l]} ${hush[l] ? 'off' : 'on'}</button>`).join('');
   $('cym').innerHTML = [['hh', 'Hi-hat'], ['rd', 'Ride']].map(([v, t]) => `<button data-c="${v}" aria-pressed="${cym === v}">${t}</button>`).join('');
 }
-function newBeat(o) { const b = { id: 'b' + Date.now(), bpm: 70, ...o, bars: o.bars.map(x => ({ ...x })) }; beats.push(b); beat = b; only = half = -1; put('beats', b.id, b); return b; }
+function newBeat(o) { const b = { id: 'b' + Date.now(), at: Date.now(), bpm: 70, ...o, bars: o.bars.map(x => ({ ...x })) }; beats.push(b); beat = b; only = half = -1; put('beats', b.id, b); soon(); return b; }
 const jump = () => { if (bt && bt.step >= 0) { bt.bar = Math.max(0, only); bt.step = Math.max(0, half) * 8; bt.rounds = 0; } showBeat(); };
 $('paper').onclick = e => { const t = e.target.closest('button'); if (!t) return; const i = +t.closest('.bar')?.dataset.b;
   if (t.dataset.l) { const a = [...beat.bars[i][t.dataset.l]], q = +t.dataset.s, l = t.dataset.l; a[q] = a[q] === '.' ? 'x' : a[q] === 'x' && l === 's' ? 'g' : '.'; beat.bars[i][l] = a.join(''); saveBeat(); showBeat(); $('paper').querySelector(`[data-b="${i}"] [data-l="${l}"][data-s="${q}"]`).focus({ preventScroll: true }); }
@@ -610,7 +707,7 @@ const lateShow = () => { $('latev').textContent = late ? Math.abs(late) + (late 
 $('late').oninput = e => { late = +e.target.value; lateShow(); try { localStorage.setItem('drum-late', late); } catch {} };
 $('ren').onclick = () => { $('bname').focus(); $('bname').select(); }; $('bname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('bname').onchange = () => { beat.name = $('bname').value.trim() || beat.name; saveBeat(); showBeat(); };
-$('bdel').onclick = async () => { if ($('bdel').textContent === 'Delete beat') { $('bdel').textContent = 'Tap again to delete'; setTimeout(() => $('bdel').textContent = 'Delete beat', 4000); return; } stopBeat(); await drop('beats', beat.id); await drop('sheet', 'beat:' + beat.id); beats = beats.filter(b => b !== beat); beat = LIB[0]; showBeat(); };
+$('bdel').onclick = async () => { if ($('bdel').textContent === 'Delete beat') { $('bdel').textContent = 'Tap again to delete'; setTimeout(() => $('bdel').textContent = 'Delete beat', 4000); return; } stopBeat(); const id = beat.id; gone[id] = Date.now(); jot('drum-gone', gone); beats = beats.filter(b => b.id !== id); beat = LIB[0]; showBeat(); await drop('beats', id); await drop('sheet', 'beat:' + id); soon(); };
 $('cym').onclick = e => { const v = e.target.dataset.c; if (v) { cym = v; try { localStorage.setItem('drum-cym', v); } catch {} showBeat(); } };
 $('lanes').onclick = e => { const l = e.target.dataset.h; if (l) { hush[l] = !hush[l]; showBeat(); } };
 document.querySelectorAll('.nt').forEach(b => b.onclick = () => { staffView = !staffView; document.querySelectorAll('.nt').forEach(x => x.textContent = staffView ? 'Show pictures' : 'Show notation'); showBeat(); found(); });
@@ -661,7 +758,7 @@ function light() {
   if (c) { if (lit) lit.classList.remove('at'); lit = c[2] < 0 ? null : cell[c[1] + ':' + c[2]]; if (lit) lit.classList.add('at'); const t = c[2] < 0 ? 'Count ' + ((c[2] + 16 >> 1) + 1) : 'Round ' + (c[3] + 1); if ($('bcount').textContent !== t) $('bcount').textContent = t; }
   requestAnimationFrame(light);
 }
-function stopBeat() { if (!bt) return; clearInterval(bt.timer); bt = null; out.disconnect(); $('bplay').textContent = 'Play'; $('bcount').textContent = ''; if (lit) lit.classList.remove('at'); lit = null; awake(false); }
+function stopBeat() { if (!bt) return; clearInterval(bt.timer); bt = null; if (again) soon(); out.disconnect(); $('bplay').textContent = 'Play'; $('bcount').textContent = ''; if (lit) lit.classList.remove('at'); lit = null; awake(false); }
 /* tap test: how long after a click is sent does this person hear it? */
 let test = null; const testEnd = t => { if (!test) return; clearTimeout(test.end); test = null; out.disconnect(); $('pad').hidden = true; $('sync').textContent = 'Fix delay'; if (t) say(t); };
 $('sync').onclick = async () => {
@@ -673,7 +770,7 @@ $('pad').onpointerdown = e => { if (!test) return; e.preventDefault(); const t =
   if (n >= 11) { const v = test.got.slice(3).sort((a, b) => a - b), m = (v[3] + v[4]) / 2, spread = v[6] - v[1]; if (spread > .16) return testEnd('Those taps were uneven, so nothing was changed. Try once more.'); late = Math.round((Math.max(0, Math.min(.5, m)) - auto(bctx)) * 100) * 10; lateShow(); try { localStorage.setItem('drum-late', late); } catch {} testEnd('Set. The light now matches what you hear, ' + Math.round(lag(bctx) * 1000) + ' ms after the iPad sends it.'); } };
 $('bplay').onclick = beatPlay; $('bx').onchange = () => { boxes = $('bx').checked; if (half >= 0) only = half = -1; showBeat(); };
 try { pins = JSON.parse(localStorage.getItem('drum-pins')) || pins; } catch {}
-$('pin').onclick = () => { pins = pins.includes(beat.id) ? pins.filter(x => x !== beat.id) : [...pins, beat.id]; try { localStorage.setItem('drum-pins', JSON.stringify(pins)); } catch {} showBeat(); };
+$('pin').onclick = () => { pins = pins.includes(beat.id) ? pins.filter(x => x !== beat.id) : [...pins, beat.id]; pinAt[beat.id] = Date.now(); jot('drum-pin-at', pinAt); soon(); try { localStorage.setItem('drum-pins', JSON.stringify(pins)); } catch {} showBeat(); };
 let loading = false; async function loadSong() { if (song || loading || !songs.length) return; loading = true; try { await openSong(keep() || 'demo'); if (!song) await openSong('demo'); } catch (e) { say('Audio could not start in this browser: ' + e.message, true); } loading = false; }
 function go() { const b = location.hash === '#beats'; $('beats').hidden = $('bdeck').hidden = !b; $('song').hidden = $('deck').hidden = $('songs').hidden = $('addl').hidden = b; $('vs').setAttribute('aria-pressed', !b); $('vb').setAttribute('aria-pressed', b); try { localStorage.setItem('drum-view', b ? 'beats' : 'songs'); } catch {}
   if (b) { send({ play: false }); if (ctx) ctx.suspend(); showBeat(); setTimeout(() => sounds().catch(() => {}), 50); } else { stopBeat(); testEnd(); if (bctx) bctx.suspend(); if (ctx) ctx.resume(); loadSong(); } }
@@ -699,7 +796,7 @@ $('fsave').onclick = () => { newBeat({ name: song.name + ' beat', bpm: Math.max(
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (async () => {
   try { if (!location.hash && localStorage.getItem('drum-view') === 'beats') history.replaceState(null, '', '#beats'); } catch {}
-  try { beats = (await store('beats', 'readonly', o => o.getAll())) || []; } catch {} go();
+  try { beats = (await store('beats', 'readonly', o => o.getAll())) || []; } catch {} go(); showSync(); sync();
   let saved = []; try { saved = (await store('meta', 'readonly', o => o.getAll())) || []; } catch {}
   songs = [saved.find(s => s.id === 'demo') || DEMO, ...saved.filter(s => s.id !== 'demo')];
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
