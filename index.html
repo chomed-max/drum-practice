@@ -25,7 +25,7 @@ button[aria-pressed=true]{background:var(--sel);border-color:transparent}.go,but
 :focus-visible{outline:3px solid var(--s0);outline-offset:2px}.btn:focus-within{outline:3px solid var(--s0)}.btn input{position:absolute;width:1px;height:1px;opacity:0}
 input[type=text],input[type=number],input[type=password],select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--act)}
 .ic{width:44px;padding:0;gap:0;font-size:0;border-color:transparent;flex:none}.ic::before,.pre::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;flex:none}.ic.o{border-color:var(--line)}
-.big{width:64px;height:64px;border-radius:50%;--i:var(--i-play)}.big::before{width:30px;height:30px}.big[data-on="1"]{--i:var(--i-pause)}.big[data-on="2"]{--i:var(--i-wait)}
+.lp{--i:var(--i-loop);min-width:116px;padding:0 12px}.lp[aria-pressed=true]{background:var(--act);color:#fff}.big{width:64px;height:64px;border-radius:50%;--i:var(--i-play)}.big::before{width:30px;height:30px}.big[data-on="1"]{--i:var(--i-pause)}.big[data-on="2"]{--i:var(--i-wait)}
 #theme{--i:var(--i-moon)}:root.isdark #theme{--i:var(--i-sun)}#menu{--i:var(--i-menu);display:none}
 .seg,nav{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--fill)}.seg button,nav button{flex:1 1 auto;border:0;border-radius:9px;color:var(--soft);padding:0 13px}.seg button[aria-pressed=true],nav button[aria-pressed=true]{background:var(--on);color:var(--ink)}nav{flex:1}
 h2{font-size:18px;line-height:1.2;margin:0;font-weight:700}p{margin:0}.soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
@@ -91,7 +91,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
  <div id="prog" style="padding-top:14px" hidden><p id="progt" class="soft" style="margin-bottom:8px"></p><div id="bar"><i></i></div></div>
 <div class="cols">
 <section><h2>Loop a section</h2>
- <div class="row"><button id="seta">Start here</button><button id="setb">End here</button></div><p id="lt" class="soft">No section selected</p>
+ <div class="row"><button id="seta">Start here</button><button id="setb">End here</button><button id="loop2" class="pre lp" aria-pressed="false">Loop off</button></div><p id="lt" class="soft">No section selected</p>
  <div class="row"><button data-n="0,-1" aria-label="Start one beat earlier">Start −1</button><button data-n="0,1" aria-label="Start one beat later">Start +1</button><button data-n="1,-1" aria-label="End one beat earlier">End −1</button><button data-n="1,1" aria-label="End one beat later">End +1</button></div>
  <div class="row"><input id="sname" type="text" placeholder="Verse, fill, chorus" aria-label="Section name" style="flex:1 1 140px"><button id="save">Save section</button></div>
  <label class="c"><input id="snap" type="checkbox" checked>Snap to beats</label><label class="c"><input id="ramp" type="checkbox">Speed up 5% every 4 loops, up to 100%</label>
@@ -107,7 +107,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
 <p id="sheetnote" class="soft"></p><div id="pages"></div></div><p id="saved" class="soft" style="padding-top:28px"></p>
 </main>
 <div id="bdeck" class="dk" hidden><div class="row"><button id="bplay" class="go ic big">Play</button><span id="bcount" style="font-weight:650;font-size:18px"></span></div><div class="row"><button id="bclk" class="ic" style="--i:var(--i-click)">Click track</button><button id="bslow" class="ic o" style="--i:var(--i-minus)">Slower by 5 BPM</button><input id="bbpm" type="number" min="30" max="240" inputmode="numeric" aria-label="Beat tempo, BPM"><span class="soft">BPM</span><button id="bfast" class="ic o" style="--i:var(--i-plus)">Faster by 5 BPM</button></div></div>
-<div id="deck" class="dk"><div class="row"><button id="back" class="ic" style="--i:var(--i-back)">Back 5 seconds</button><button id="play" class="go ic big">Play</button><button id="loop" class="ic" aria-pressed="false" style="--i:var(--i-loop)">Loop on</button><span id="time">0:00 / 0:00</span></div>
+<div id="deck" class="dk"><div class="row"><button id="back" class="ic" style="--i:var(--i-back)">Back 5 seconds</button><button id="play" class="go ic big">Play</button><button id="loop" class="pre lp" aria-pressed="false">Loop off</button><span id="time">0:00 / 0:00</span></div>
 <div class="row" id="speeds"><button id="clk" class="ic" style="--i:var(--i-click)">Click track</button><button id="slower" class="ic" style="--i:var(--i-minus)">Slower by 5 percent</button><span id="sp">100%</span><button id="faster" class="ic" style="--i:var(--i-plus)">Faster by 5 percent</button><div class="seg"><button data-r="50">50%</button><button data-r="75">75%</button><button data-r="90" class="x">90%</button><button data-r="100">100%</button></div></div></div></div>
 <script src="lib/pdf.min.js"></script>
 <script>
@@ -569,7 +569,7 @@ const snap = t => { if (!$('snap').checked || !song.bpm) return t; const p = 60 
 function loopSet(l, on = true) {
   if (l) { l = [Math.max(0, l[0]), Math.min(len, l[1])]; if (l[1] - l[0] < .2) l = null; }
   song.loop = l; song.loopOn = !!(l && on); send({ loop: song.loopOn ? l.map(x => Math.round(x * SR)) : null });
-  $('loop').setAttribute('aria-pressed', song.loopOn); $('loop').textContent = song.loopOn ? 'Loop is on' : 'Loop off'; $('loop').disabled = $('save').disabled = !l;
+  for (const b of [$('loop'), $('loop2')]) { b.setAttribute('aria-pressed', song.loopOn); b.textContent = song.loopOn ? 'Loop on' : 'Loop off'; } $('save').disabled = !l;
   document.querySelectorAll('[data-n]').forEach(b => b.disabled = !l);
   $('hint').hidden = !!(song.sections || []).length; $('lt').textContent = l ? `${fmt1(l[0])} to ${fmt1(l[1])}${song.bpm ? ', about ' + Math.round((l[1] - l[0]) * song.bpm / 60) + ' beats' : ''}` : 'No section selected. Drag across the sound above, or tap Start here and End here while it plays.';
   draw(); saveMeta();
@@ -579,7 +579,9 @@ $('play').onclick = play; $('back').onclick = () => seek(state.pos - 5);
 document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => rate(+b.dataset.r)); $('slower').onclick = () => rate(song.rate - 5); $('faster').onclick = () => rate(song.rate + 5);
 $('seta').onclick = () => { const a = snap(pos()), e = song.loop ? song.loop[1] : 0; loopSet([a, e > a + .2 ? e : a + (song.bpm ? 480 / song.bpm : 4)]); };
 $('setb').onclick = () => { const b = snap(pos()), a = song.loop ? song.loop[0] : 0; if (b - a > .2) loopSet([a, b]); };
-$('loop').onclick = () => loopSet(song.loop, !song.loopOn);
+$('loop').onclick = $('loop2').onclick = () => {
+  if (!song) return; if (song.loop) return loopSet(song.loop, !song.loopOn);
+  const d = song.bpm ? 480 / song.bpm : 4, a = Math.max(0, Math.min(snap(pos()), len - d)); loopSet([a, a + d]); say((song.bpm ? 'Looping 8 beats' : 'Looping 4 seconds') + ' from here. Drag across the sound to choose a different section.'); };
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.n.split(',').map(Number), l = [...song.loop]; l[i] += d * (song.bpm ? 60 / song.bpm : .5); if (l[1] - l[0] > .2) loopSet(l, song.loopOn); });
 $('save').onclick = () => { (song.sections ||= []).push({ n: $('sname').value.trim() || 'Section ' + (song.sections.length + 1), a: song.loop[0], b: song.loop[1] }); $('sname').value = ''; secs(); saveMeta(); };
 $('bpm').onchange = e => setBpm(+e.target.value); $('half').onclick = () => setBpm(song.bpm / 2); $('dbl').onclick = () => setBpm(song.bpm * 2); $('cv').oninput = click;
