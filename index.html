@@ -16,10 +16,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
-main{flex:1;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch}
+body{position:fixed;inset:0;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+main{position:relative;flex:1;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch}
 button,select,input{font:inherit;color:inherit}
-button,.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button,.btn{position:relative;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 button[aria-pressed=true],.go{background:var(--act);color:var(--on);border-color:var(--act)}
 button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
@@ -31,7 +31,7 @@ h1{font-size:19px;margin:0;font-weight:750;font-stretch:112%;flex:1 0 auto}
 h2{font-size:21px;line-height:1.15;margin:0;font-weight:750;font-stretch:108%}
 p{margin:0}.soft{color:var(--soft);font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(16px,2.5vw)}
+header{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(16px,2.5vw)}
 #songs{flex:1 1 200px;max-width:440px;font-weight:600}
 #stage{background:var(--red);color:#fff;padding:14px max(16px,2.5vw) 12px}
 #stage .row{justify-content:space-between}
@@ -793,6 +793,9 @@ $('work').onclick = async () => {
 };
 $('fsave').onclick = () => { newBeat({ name: song.name + ' beat', bpm: Math.max(30, Math.min(240, Math.round(song.bpm))), bars: song.found.bars, tip: 'From ' + song.name + '. Tap Edit to fix any hit that sounds wrong.' }); location.hash = 'beats'; go(); };
 
+/* the keyboard or a file button can make an iPad scroll the whole page, hiding the top bar with no way back */
+const settle = () => { const f = document.activeElement; if (f && /^(text|number|password)$/.test(f.type || '')) return; if (scrollX || scrollY || document.body.scrollTop) { scrollTo(0, 0); document.body.scrollTop = 0; } };
+addEventListener('scroll', settle); addEventListener('focusout', () => setTimeout(settle, 60)); addEventListener('pageshow', settle); if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(settle, 60));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (async () => {
   try { if (!location.hash && localStorage.getItem('drum-view') === 'beats') history.replaceState(null, '', '#beats'); } catch {}
