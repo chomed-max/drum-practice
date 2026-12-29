@@ -54,8 +54,8 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600
 #secs{display:flex;flex-wrap:wrap;gap:8px}#secs span{display:flex}#secs span button:first-child{border-radius:8px 0 0 8px}#secs span button:last-child{border-radius:0 8px 8px 0;border-left:0;padding:0 12px}
 #sheet{border-top:1px solid var(--line);padding:22px max(16px,2.5vw) 40px;display:grid;gap:14px}
 #sheet .row{justify-content:space-between}
-#pages{display:grid;gap:12px;justify-items:center}
-#pages canvas,#pages img,#pages svg{display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--line)}
+#pages,#bpages{display:grid;gap:12px;justify-items:center}#bpages figure{margin:0;display:grid;gap:8px;justify-items:center;width:100%}
+#pages canvas,#pages img,#pages svg,#bpages canvas,#bpages img{display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--line)}
 #deck{flex:none;background:var(--fill);border-top:1px solid var(--line);padding:10px max(16px,2.5vw) calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
 #play{width:112px;min-height:56px;font-size:18px}
 #time{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;min-width:104px}
@@ -95,9 +95,11 @@ summary{min-height:44px;cursor:pointer;display:list-item;align-content:center}
  <button id="pad" hidden style="min-height:150px;background:#ffc93c;color:#220b0e;font-size:24px;touch-action:none;white-space:normal"><span id="padt"></span></button>
  <div class="paper" id="paper"></div><p id="tips"></p></div>
 <div class="cols">
+<section style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2>Notation for this beat</h2><div class="row"><button id="bsmall">Smaller</button><button id="bbig">Larger</button><label class="btn">Add PDF or photos<input id="baddsheet" type="file" multiple accept="application/pdf,image/*"></label></div></div><p id="bsheetnote" class="soft"></p><div id="bpages"></div></section>
 <section><h2>Priority</h2><div id="pinned" style="display:grid;gap:8px"></div></section>
 <section><h2>Your beats</h2><div id="mine" class="row" style="display:grid;gap:8px"></div><button id="bnew" style="justify-self:start">New empty beat</button></section>
 <section style="grid-column:1/-1"><h2>Beats to practice, easiest first</h2><div id="lib"></div></section>
+<section><h2>Beats on your other devices</h2><p class="soft">Each device keeps its own beats. Save them to iCloud Drive as one file, then open that file on the other device.</p><div class="row"><button id="bsend">Copy beats to iPhone or iPad</button><label class="btn">Add beats from a file<input id="bget" type="file"></label></div></section>
 <section><details id="opts"><summary><h2 style="display:inline">Practice options</h2></summary><div style="display:grid;gap:12px;padding-top:12px"><label class="c"><input id="bx" type="checkbox">Coloured boxes of 4</label><div class="row" id="lanes"></div><div class="row"><b>Cymbal sound</b><span class="row" id="cym"></span></div><label class="c"><input id="bci" type="checkbox" checked>Count me in, 1 to 8</label><label class="c"><input id="bck" type="checkbox">Click on 1, 3, 5 and 7</label><label class="c"><input id="brp" type="checkbox">Speed up 2 BPM every 4 rounds</label>
 <div style="display:grid;gap:2px;max-width:460px"><label for="late" style="font-weight:600">Match light to sound: <span id="latev"></span></label><input id="late" type="range" min="-50" max="500" step="10"><p class="soft">Fix delay, beside Play, sets this for you. If the light still moves before you hear the hit, slide right.</p></div></div></details></section></div></main>
 <main id="song">
@@ -337,16 +339,58 @@ async function unpack(f) {
     if (!old || !old.split) { if (!await put('audio', m.id, b)) room(); } if (old && old.split) m.split = true; if (pages.length) await put('sheet', m.id, pages);
   }
   await put('meta', m.id, m); if (old) songs[songs.indexOf(old)] = m; else songs.push(m);
-  for (const b of head.beats || []) if (/^b\d+$/.test(b.id) && !beats.some(x => x.id === b.id)) { beats.push(b); await put('beats', b.id, b); }
-  for (const b of LIB) { const x = (head.names || {})[b.id]; if (x && !mineLib[b.id]) { mineLib[b.id] = x; b.name = String(x.name || b.name); b.bpm = +x.bpm || b.bpm; } } try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {}
+  await mergeBeats(head);
   return m;
+}
+/* beats from another device: new ones are added, and where both have one the latest change wins. Nothing is deleted. */
+async function mergeBeats(h) {
+  let added = 0, changed = 0; const bar = x => x && ['c', 's', 'k'].every(l => /^[.xgt]{16}$/.test(x[l]));
+  for (const b of h.beats || []) {
+    if (!/^b\d+$/.test(b.id) || !Array.isArray(b.bars) || !b.bars.length || !b.bars.every(bar)) continue; b.name = String(b.name); b.bpm = +b.bpm || 70;
+    const i = beats.findIndex(x => x.id === b.id); if (i >= 0 && (b.at || 0) <= (beats[i].at || 0)) continue;
+    if (i < 0) { beats.push(b); added++; } else { if (beat === beats[i]) beat = b; beats[i] = b; changed++; }
+    if (!await put('beats', b.id, b)) throw new Error('there is not enough free space');
+  }
+  for (const b of LIB) { const x = (h.names || {})[b.id], y = mineLib[b.id]; if (x && (!y || (x.at || 0) > (y.at || 0))) { mineLib[b.id] = x; b.name = String(x.name || b.name); b.bpm = +x.bpm || b.bpm; changed++; } }
+  try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {}
+  return { added, changed };
+}
+const BMAGIC = 'DRUMBEATS1\n'; let bpacked = null;
+async function packBeats() {
+  const head = { v: 1, beats, names: mineLib, pins, pages: [] }, body = [];
+  for (const b of [...LIB, ...beats]) { const v = await get('sheet', 'beat:' + b.id); if (v) { head.pages.push({ id: b.id, at: v.at, files: v.files.map(f => ({ size: f.size, type: f.type })) }); body.push(...v.files); } }
+  const h = new TextEncoder().encode(JSON.stringify(head)), z = new Uint8Array(4); new DataView(z.buffer).setUint32(0, h.length);
+  return new File([BMAGIC, z, h, ...body], 'My beats ' + new Date().toLocaleDateString('sv') + '.drumbeats', { type: 'application/octet-stream' });
+}
+async function unpackBeats(f) {
+  if (await f.slice(0, BMAGIC.length).text() !== BMAGIC) throw new Error(await isPack(f) ? 'it is a song. Go to Songs and tap Add song' : 'it is not a beats file from this app');
+  let at = BMAGIC.length + 4; const n = new DataView(await f.slice(at - 4, at).arrayBuffer()).getUint32(0);
+  const cut = () => { throw new Error('the file is incomplete. Let iCloud finish downloading it first'); }; if (at + n > f.size) cut();
+  const h = JSON.parse(await f.slice(at, at += n).text()); if (h.v !== 1) throw new Error('it was made by a newer version of the app');
+  if (at + h.pages.reduce((a, p) => a + p.files.reduce((c, x) => c + x.size, 0), 0) > f.size) cut();
+  stopBeat(); const done = await mergeBeats(h); let pages = 0;
+  for (const p of h.pages) { const files = []; for (const x of p.files) files.push(new Blob([await f.slice(at, at += x.size).arrayBuffer()], { type: x.type }));
+    if (![...LIB, ...beats].some(b => b.id === p.id)) continue; const had = await get('sheet', 'beat:' + p.id); if (had && had.at >= p.at) continue; if (!await put('sheet', 'beat:' + p.id, { at: p.at, files })) throw new Error('there is not enough free space'); pages++; }
+  pins = [...new Set([...pins, ...(h.pins || []).filter(x => [...LIB, ...beats].some(b => b.id === x))])]; try { localStorage.setItem('drum-pins', JSON.stringify(pins)); } catch {}
+  only = half = -1; showBeat(); beatSheet(true); return { ...done, pages };
+}
+const sendIdle = () => { bpacked = null; $('bsend').disabled = false; $('bsend').textContent = 'Copy beats to iPhone or iPad'; $('bsend').setAttribute('aria-pressed', false); };
+$('bsend').onclick = async () => {
+  if (bpacked) { const f = bpacked; try { await handOver(f); say('On the other device, open Beats, tap Add beats from a file and choose ' + f.name + '.', true); sendIdle(); } catch (e) { if (e.name !== 'AbortError') say('The file could not be shared: ' + e.message, true); } return; }
+  $('bsend').disabled = true; $('bsend').textContent = 'Preparing…';
+  try { bpacked = await packBeats(); $('bsend').disabled = false; $('bsend').textContent = 'Save beats file'; $('bsend').setAttribute('aria-pressed', true); say('Ready. Tap Save beats file, then Save to Files and choose iCloud Drive.', true); } catch (e) { sendIdle(); say('Could not prepare the beats: ' + e.message + '.', true); }
+};
+$('bget').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = await unpackBeats(f), t = [d.added && d.added + ' added', d.changed && d.changed + ' updated', d.pages && 'notation for ' + d.pages].filter(Boolean); say(t.length ? 'Beats: ' + t.join(', ') + '.' : 'You already have everything in that file.', true); } catch (x) { say(f.name + ' could not be added: ' + x.message + '.', true); } };
+async function handOver(f) {
+  if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const copyIdle = () => { packed = null; $('copy').disabled = false; $('copy').textContent = 'Copy to iPhone or iPad'; $('copy').setAttribute('aria-pressed', false); };
 $('copy').onclick = async () => {
   if (busy) return say('Wait for the split to finish first.');
   if (packed) { const f = packed;
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); }
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+    try { await handOver(f);
       say('On the other device, open the app, tap Add song and choose ' + f.name + '.', true); copyIdle();
     } catch (e) { if (e.name !== 'AbortError') say('The file could not be shared: ' + e.message, true); } return; }
   const s = song; $('copy').disabled = true; $('copy').textContent = 'Preparing…';
@@ -414,7 +458,7 @@ $('add').onchange = async e => { const f = [...e.target.files]; e.target.value =
 $('name').onchange = e => { song.name = e.target.value.trim() || song.name; e.target.value = song.name; list(); saveMeta(); };
 $('del').onclick = async () => { if (busy) return say('Wait for the split to finish first.'); if ($('del').textContent !== 'Tap again to delete') { $('del').textContent = 'Tap again to delete'; setTimeout(() => $('del').textContent = 'Delete song', 4000); return; } const id = song.id; for (const s of ['meta', 'audio', 'sheet']) await drop(s, id); for (let i = 0; i < 4; i++) await drop('audio', id + ':' + i); songs = songs.filter(x => x.id !== id); openSong('demo'); };
 addEventListener('keydown', e => { if (/INPUT|SELECT|BUTTON/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); $('beats').hidden ? play() : beatPlay(); } if (!$('beats').hidden) return; if (e.code === 'ArrowLeft') seek(state.pos - 5); if (e.code === 'ArrowRight') seek(state.pos + 5); });
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files], sh = f.filter(x => /pdf|image/.test(x.type)); if (sh.length) addSheet(sh); addFiles(f.filter(x => !sh.includes(x))); });
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files], sh = f.filter(x => /pdf|image/.test(x.type)); if (!$('beats').hidden) { addBeatSheet(sh); return; } if (sh.length) addSheet(sh); addFiles(f.filter(x => !sh.includes(x))); });
 
 /* waveform */
 const cv = $('wave'), g = cv.getContext('2d'); let W = 0, H = 0, dragging = null;
@@ -443,19 +487,41 @@ let shown = ''; (function frame() { if (song) { const t = state.count && state.p
 /* sheet music */
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
 let size = 100, turn = 0;
+async function drawPages(f, add, stale) {
+  if (/pdf/.test(f.type)) { const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
+    for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1500 / v0.width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; if (stale()) return; add(c); } }
+  else { const m = new Image, u = URL.createObjectURL(f); m.alt = 'Sheet music page'; m.src = u; try { await m.decode(); } finally { URL.revokeObjectURL(u); } if (!stale()) add(m); }
+}
 async function sheet() {
   const me = ++turn, s = song, files = await get('sheet', s.id), box = $('pages'); if (me !== turn) return; box.replaceChildren();
   $('sheetnote').textContent = files ? '' : 'No sheet music for this song yet. Add a PDF or photos and it stays with the song.';
-  if (!files) return;
-  for (const f of files) try {
-    if (/pdf/.test(f.type)) { const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
-      for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1500 / v0.width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; if (me !== turn) return; box.append(c); fit(); } }
-    else { const m = new Image; m.alt = 'Sheet music page'; m.src = URL.createObjectURL(f); box.append(m); fit(); }
-  } catch { $('sheetnote').textContent = 'One of these pages could not be opened.'; }
+  for (const f of files || []) try { await drawPages(f, c => { box.append(c); fit(); }, () => me !== turn); } catch { if (me === turn) $('sheetnote').textContent = 'One of these pages could not be opened.'; }
 }
 const fit = () => [...$('pages').children].forEach(c => c.style.width = size + '%');
 $('small').onclick = () => { size = Math.max(40, size - 15); fit(); }; $('big').onclick = () => { size = Math.min(100, size + 15); fit(); };
-async function addSheet(f) { f = [...f]; if (!f.length) return; const blobs = []; for (const x of f) blobs.push(new Blob([await x.arrayBuffer()], { type: x.type || (/pdf$/i.test(x.name) ? 'application/pdf' : 'image/jpeg') })); await put('sheet', song.id, blobs); sheet(); }
+const toBlobs = async f => { const o = []; for (const x of f) o.push(new Blob([await x.arrayBuffer()], { type: x.type || (/pdf$/i.test(x.name) ? 'application/pdf' : 'image/jpeg') })); return o; };
+async function addSheet(f) { f = [...f]; if (!f.length || !song) return; await put('sheet', song.id, await toBlobs(f)); sheet(); }
+/* pages kept with a beat: { at, files } under 'beat:' + id in the same store as song sheet music */
+let bsize = 100, bturn = 0, pagesFor = null;
+const bfit = () => $('bpages').querySelectorAll('canvas,img').forEach(c => c.style.width = bsize + '%');
+$('bsmall').onclick = () => { bsize = Math.max(25, bsize - 15); bfit(); }; $('bbig').onclick = () => { bsize = Math.min(100, bsize + 15); bfit(); };
+async function beatSheet(force) {
+  if (force && bpacked) sendIdle();
+  if (pagesFor === beat.id && !force) return; const me = ++bturn, id = pagesFor = beat.id, v = await get('sheet', 'beat:' + id), files = v ? v.files : []; if (me !== bturn) return;
+  $('bpages').replaceChildren(); $('bsmall').hidden = $('bbig').hidden = !files.length; $('bsheetnote').textContent = files.length ? '' : 'Add a PDF or photos of your notation and they stay with this beat.';
+  for (const f of files) {
+    const g = document.createElement('figure'), x = document.createElement('button'); x.textContent = 'Remove'; $('bpages').append(g);
+    x.onclick = async () => { if (x.textContent === 'Remove') { x.textContent = 'Tap again to remove'; setTimeout(() => x.textContent = 'Remove', 4000); return; } const now = await get('sheet', 'beat:' + id); await put('sheet', 'beat:' + id, { at: Date.now(), files: now.files.filter((_, i) => i !== files.indexOf(f)) }); beatSheet(true); };
+    try { await drawPages(f, c => { g.append(c); bfit(); }, () => me !== bturn); } catch { if (me === bturn) $('bsheetnote').textContent = 'One of these pages could not be opened.'; }
+    if (me !== bturn) return; g.append(x);
+  }
+}
+async function addBeatSheet(f) {
+  f = [...f]; if (!f.length) return; const id = beat.id, had = await get('sheet', 'beat:' + id);
+  const ok = await put('sheet', 'beat:' + id, { at: Date.now(), files: [...(had ? had.files : []), ...await toBlobs(f)] });
+  if (!ok) say('These pages could not be saved on this device. They will be gone when you close the app.', true); if (beat.id === id) beatSheet(true);
+}
+$('baddsheet').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addBeatSheet(f); };
 $('addsheet').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; addSheet(f); };
 
 /* beats: 16 steps a line, two per number. x hit, g ghost note */
@@ -515,12 +581,13 @@ const own = () => beat.id[0] === 'b';
 /* built-in beats keep their pattern; a new name or tempo is remembered beside them */
 let mineLib = {}; try { mineLib = JSON.parse(localStorage.getItem('drum-lib')) || {}; } catch {}
 for (const b of LIB) { const m = mineLib[b.id]; if (m) { b.name = m.name || b.name; b.bpm = m.bpm || b.bpm; } }
-const saveBeat = () => { if (own()) return put('beats', beat.id, beat); mineLib[beat.id] = { name: beat.name, bpm: beat.bpm }; try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} };
+const saveBeat = () => { beat.at = Date.now(); if (own()) return put('beats', beat.id, beat); mineLib[beat.id] = { name: beat.name, bpm: beat.bpm, at: beat.at }; try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} };
 function showBeat() {
+  if (bpacked) sendIdle();
   if (!own()) editing = false; $('bname').value = beat.name; $('bbpm').value = beat.bpm; $('bdel').hidden = $('edit').hidden = !own(); $('bdel').textContent = 'Delete beat';
   $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; $('bcopy').textContent = own() ? 'Make a copy' : 'Copy and edit';
   $('paper').innerHTML = sheetOf(beat.bars, editing, true);
-  if (bt) cells();
+  if (bt) cells(); beatSheet();
   $('tips').textContent = editing ? 'Tap a dot to add a hit, and tap a hit to remove it. On the snare, a second tap makes it a ghost note.' : beat.tip || '';
   const card = b => { const e = document.createElement('button'); e.setAttribute('aria-pressed', b.id === beat.id); const n = document.createElement('span'), t = document.createElement('small'); n.textContent = b.name; t.textContent = b.bpm + ' BPM'; e.append(n, t); e.style.justifyContent = 'space-between'; e.onclick = () => { stopBeat(); beat = b; only = half = -1; editing = false; showBeat(); $('beats').scrollTo(0, 0); }; return e; };
   const top = [...LIB, ...beats].filter(b => pins.includes(b.id)); if (top.length) $('pinned').replaceChildren(...top.map(card)); else $('pinned').innerHTML = '<p class="soft">Pin the beats you most need to learn.</p>';
@@ -543,7 +610,7 @@ const lateShow = () => { $('latev').textContent = late ? Math.abs(late) + (late 
 $('late').oninput = e => { late = +e.target.value; lateShow(); try { localStorage.setItem('drum-late', late); } catch {} };
 $('ren').onclick = () => { $('bname').focus(); $('bname').select(); }; $('bname').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('bname').onchange = () => { beat.name = $('bname').value.trim() || beat.name; saveBeat(); showBeat(); };
-$('bdel').onclick = async () => { if ($('bdel').textContent === 'Delete beat') { $('bdel').textContent = 'Tap again to delete'; setTimeout(() => $('bdel').textContent = 'Delete beat', 4000); return; } stopBeat(); await drop('beats', beat.id); beats = beats.filter(b => b !== beat); beat = LIB[0]; showBeat(); };
+$('bdel').onclick = async () => { if ($('bdel').textContent === 'Delete beat') { $('bdel').textContent = 'Tap again to delete'; setTimeout(() => $('bdel').textContent = 'Delete beat', 4000); return; } stopBeat(); await drop('beats', beat.id); await drop('sheet', 'beat:' + beat.id); beats = beats.filter(b => b !== beat); beat = LIB[0]; showBeat(); };
 $('cym').onclick = e => { const v = e.target.dataset.c; if (v) { cym = v; try { localStorage.setItem('drum-cym', v); } catch {} showBeat(); } };
 $('lanes').onclick = e => { const l = e.target.dataset.h; if (l) { hush[l] = !hush[l]; showBeat(); } };
 document.querySelectorAll('.nt').forEach(b => b.onclick = () => { staffView = !staffView; document.querySelectorAll('.nt').forEach(x => x.textContent = staffView ? 'Show pictures' : 'Show notation'); showBeat(); found(); });
