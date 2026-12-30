@@ -71,7 +71,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
 <aside><div id="lists"></div><div id="foot"><p id="ptime" class="soft"></p><p id="synct" class="soft" role="status" hidden></p><div class="row"><label id="addl" class="btn pre" style="--i:var(--i-plus)">Add song<input id="add" type="file" multiple></label><button id="bnew" class="pre" style="--i:var(--i-plus)">New beat</button><button id="gear" class="ic" style="--i:var(--i-gear)">Settings</button></div></div></aside>
 <div id="body"><div id="msg" role="status" hidden><span></span><button id="msgx">Close</button></div>
 <main id="beats" hidden>
- <div class="top"><div><input id="bname" class="ttl" type="text" aria-label="Beat name" autocomplete="off"></div><div class="row"><div class="seg" id="bv"><button data-v="0">Pictures</button><button data-v="1">Notation</button><button data-v="2">My sheet</button></div><button id="bcup" class="ic cup">Mark as mastered</button><details class="m"><summary class="ic" aria-label="More"></summary><div><p>Move to</p><button data-mv="b:now">Working on</button><button data-mv="b:lib">Library</button><button data-mv="b:done">Mastered 🏆</button><hr><button id="ren">Rename</button><button id="edit" aria-pressed="false">Edit</button><button id="bcopy">Make a copy</button><button id="bdel">Delete beat</button></div></details></div></div>
+ <div class="top"><div><input id="bname" class="ttl" type="text" aria-label="Beat name" autocomplete="off"></div><div class="row"><div class="seg" id="bv"><button data-v="0">Pictures</button><button data-v="1">Notation</button><button data-v="2">My sheet</button></div><button id="bcup" class="ic cup">Mark as mastered</button><details class="m"><summary class="ic" aria-label="More"></summary><div><p>Move to</p><button data-mv="b:now">Working on</button><button data-mv="b:lib">Library</button><button data-mv="b:done">Mastered 🏆</button><hr><button id="ren">Rename</button><button id="edit" aria-pressed="false">Edit</button><button id="bcopy">Make a copy</button><button id="bcross">Copy to Exercises</button><button id="bdel">Delete beat</button></div></details></div></div>
  <div class="sub"><input id="bnote" type="text" aria-label="Homework or note" placeholder="Homework or a note" autocomplete="off"><label id="bfor">For song <select id="blink"></select></label><button id="bup" aria-pressed="false" hidden>Get faster: off</button><button id="bgo" hidden>Open song</button><button id="bdone" class="go" hidden>Done editing</button></div>
  <button id="pad" hidden><span id="padt"></span></button>
  <div class="paper" id="paper"></div><p id="tips"></p>
@@ -773,7 +773,7 @@ function showBeat() {
   seat[beat.x ? 'x' : 'b'] = beat.id;
   if (bpacked) sendIdle();
   if (!own()) editing = false; $('bname').value = beat.name; $('bbpm').value = beat.bpm; $('edit').hidden = !own(); $('bdel').hidden = !own() && items().length < 2; $('bdel').textContent = 'Delete ' + word(); $('bname').setAttribute('aria-label', beat.x ? 'Exercise name' : 'Beat name'); $('bfor').hidden = !!beat.x; $('bup').hidden = !beat.x; if (beat.x) $('bgo').hidden = true;
-  $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; $('bcopy').textContent = own() ? 'Make a copy' : 'Copy and edit';
+  $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; $('bcross').textContent = beat.x ? 'Copy to Beats' : 'Copy to Exercises'; $('bcopy').textContent = own() ? 'Make a copy' : 'Copy and edit';
   if (editing && bview === 2) bview = 0; staffView = bview === 1; [...$('bv').children].forEach((x, i) => x.setAttribute('aria-pressed', i === bview)); $('paper').hidden = $('tips').hidden = bview === 2; $('bsheet').hidden = bview !== 2; $('bdone').hidden = !editing;
   $('paper').innerHTML = sheetOf(beat.bars, editing, true);
   if (bt) cells(); beatSheet();
@@ -792,6 +792,11 @@ $('paper').onclick = e => { const t = e.target.closest('button'); if (!t) return
   else if (t.dataset.x) { beat.bars.splice(i, 1); only = half = -1; saveBeat(); showBeat(); }
   else if (t.id === 'addbar') { beat.bars.push({ ...beat.bars.at(-1) }); saveBeat(); showBeat(); } };
 $('edit').onclick = () => { editing = !editing; showBeat(); }; $('bcopy').onclick = () => { newBeat({ name: beat.name + ' copy', bpm: beat.bpm, bars: beat.bars, tip: beat.tip, x: beat.x }); editing = true; showBeat(); };
+$('bcross').onclick = async () => { // a copy in the other section, with its pages; the original is not touched
+  $('bcross').closest('details').open = false; stopBeat(); const from = beat, x = !from.x, v = await get('sheet', 'beat:' + from.id);
+  const b = newBeat({ name: from.name, bpm: from.bpm, tip: from.tip, x: x || undefined, bars: from.bars.map(y => x && !hands(y) ? { ...y, h: NONE } : y) });
+  if (v && v.files.length && !await put('sheet', 'beat:' + b.id, { at: Date.now(), files: v.files })) say('The attached pages could not be copied.', true);
+  location.hash = x ? 'exercises' : 'beats'; go(); beatSheet(true); soon(); $('beats').scrollTo(0, 0); say(b.name + ' is now in ' + (x ? 'Exercises' : 'Beats') + ' too.'); };
 $('bnew').onclick = () => { stopBeat(); const n = beats.filter(b => !!b.x === (tab === 'x')).length + 1; if (location.hash !== '#' + VIEW[tab]) { location.hash = VIEW[tab]; go(); } newBeat(tab === 'x' ? { name: 'My exercise ' + n, x: true, bars: [{ c: NONE, s: NONE, k: NONE, h: NONE }] } : { name: 'My beat ' + n, bars: [line('1', '', '', '1 2 3 4 5 6 7 8')] }); editing = true; bview = 0; showBeat(); $('beats').scrollTo(0, 0); };
 const lateShow = () => { $('latev').textContent = late ? Math.abs(late) + (late > 0 ? ' ms later' : ' ms earlier') : 'automatic'; $('late').value = late; }; lateShow();
 $('late').oninput = e => { late = +e.target.value; lateShow(); try { localStorage.setItem('drum-late', late); } catch {} };
