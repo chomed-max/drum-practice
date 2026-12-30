@@ -223,7 +223,7 @@ if (!prog) { prog = {}; let p = ['green'], w = {}; try { p = JSON.parse(localSto
 const NAMES = { now: 'Working on', lib: 'Library', done: 'Mastered' }, VIEW = { s: 'songs', b: 'beats', x: 'exercises' }, seat = {}, items = () => tab === 's' ? songs : [...beats, ...LIB].filter(b => !!b.x === (tab === 'x') && !off(b));
 /* built-in ones cannot be removed from the page, so a deleted one is marked off and can be brought back in Settings */
 const off = b => (prog[b.id] || {}).s === 'off', other = () => { const o = [...beats, ...LIB].filter(b => !b.x === !beat.x && b !== beat && !off(b)); return o.find(b => where(b) === 'now') || o[0] || LIB.find(b => !b.x === !beat.x); };
-const where = x => prog[x.id] && NAMES[prog[x.id].s] ? prog[x.id].s : x.id === 'green' || x.id === 'ex-para' || /^s\d/.test(x.id) ? 'now' : 'lib';
+const where = x => prog[x.id] && NAMES[prog[x.id].s] ? prog[x.id].s : x.id === 'green' || x.id === 'ex-para' || x.now || /^s\d/.test(x.id) ? 'now' : 'lib';
 const inList = k => items().map((x, i) => [x, prog[x.id] && prog[x.id].o !== undefined ? prog[x.id].o : 1e15 + i]).filter(([x]) => where(x) === k).sort((a, b) => a[1] - b[1]).map(([x]) => x);
 const first = () => { const now = songs.filter(x => where(x) === 'now').sort((a, b) => ((prog[a.id] || {}).o ?? 1e15) - ((prog[b.id] || {}).o ?? 1e15)), last = songs.find(x => x.id === keep()); return (last && (last.id !== 'demo' || !now.length) && where(last) !== 'done' ? last : now[0] || last || songs[0]).id; };
 const mark = (id, c) => { prog[id] = { ...prog[id], ...c, at: Date.now() }; jot('drum-prog', prog); soon(); };
@@ -688,6 +688,8 @@ const LIB = [
 /* exercises live with the beats and are marked x. Each line also has h, the hand for every step: R, L or a dot. Quiet notes are ghost notes, so the accents stand out. */
 const NONE = '................', ex = (h, loud = '', k = '') => ({ c: NONE, s: loud ? at16(loud, 'x', h.replace(/[RL]/g, 'g')) : h.replace(/[RL]/g, 'x'), k: at16(k), h });
 LIB.push(...[
+ ['hhcaja', 'Paradiddle HH + Caja', 70, [{ c: at16('1 3 4 6'), s: at16('2 5 7 8'), k: at16('1 5'), h: 'R.L.R.R.L.R.L.L.' }], 'Right hand on the hi-hat, left on the snare: right left right right, left right left left. The kick lands on 1 with the hi-hat and on 5 with the snare.', true],
+ ['bombocaja', 'Bombo-Caja-HH', 70, [{ c: NONE, s: at16('2 5 7 8'), k: at16('1 3 4 6'), h: '..L.....L...L.L.' }], 'The paradiddle between foot and hand: kick snare kick kick, snare kick snare snare. The foot plays the rights and the left hand plays the lefts.', true],
  ['para', 'Paradiddle', 60, [ex('RLRRLRLLRLRRLRLL', '1 3 5 7')], 'Say it as you play: right left right right, left right left left. Big note on 1, 3, 5 and 7, everything else small. The two lefts in a row are what builds the left hand.'],
  ['single', 'Single strokes', 60, [ex('RLRLRLRLRLRLRLRL')], 'Close your eyes and listen. If you can tell which hand is which, slow down until you cannot.'],
  ['double', 'Double strokes', 60, [ex('RRLLRRLLRRLLRRLL')], 'The second note of each pair wants to be weaker. Play it on purpose, as loud as the first.'],
@@ -700,7 +702,7 @@ LIB.push(...[
  ['walk', 'Moving accent', 55, [ex('RLRLRLRLRLRLRLRL', '1 3i 6 8i')], 'One big note that moves along, so each hand takes a turn. Keep all the others low and quiet.'],
  ['five', 'Five-stroke roll', 55, [ex('RRLLR...LLRRL...', '3 7')], 'Two, two, one. Finish on the big note, then rest.'],
  ['kit', 'Paradiddle on the kit', 60, [{ c: at16('1 2 2i 3i 5 6 6i 7i'), s: at16('1i 4 4i 5i 8 8i', 'g', at16('3 7')), k: at16('1 5'), h: 'RLRRLRLLRLRRLRLL' }], 'Right hand on the cymbal, left on the snare. It is the same paradiddle, and it turns into a groove.']
-].map(([id, name, bpm, bars, tip]) => ({ id: 'ex-' + id, x: true, name, bpm, bars, tip })));
+].map(([id, name, bpm, bars, tip, now]) => ({ id: 'ex-' + id, x: true, now, name, bpm, bars, tip })));
 const word = () => beat.x ? 'exercise' : 'beat', blank = b => b.bars.every(x => !/[^.]/.test(x.c + x.s + x.k)), hands = b => /^[.RL]{16}$/.test(b.h || '') ? b.h : '';
 const PIC = {
  c: '<svg viewBox="0 0 100 36" aria-hidden="true"><ellipse cx="50" cy="22" rx="47" ry="12" fill="#8a6418"/><ellipse cx="50" cy="20" rx="47" ry="12" fill="#e0a92e"/><path d="M50 20 14 27.700A47 12 0 0 1 4 17.500ZM50 20 84 11.700A47 12 0 0 1 96 18.500Z" fill="#f8dc84"/><ellipse cx="50" cy="19" rx="30" ry="7" fill="none" stroke="#a87a1c"/><path d="M38 19q2-9 12-9t12 9q-12 5-24 0Z" fill="#c48d22"/><path d="M42 17q2-5 7-5" stroke="#fbe9b0" stroke-width="2" fill="none"/><path d="M50 3v8" stroke="#333" stroke-width="4"/></svg>',
@@ -745,6 +747,7 @@ let mineLib = {}; try { mineLib = JSON.parse(localStorage.getItem('drum-lib')) |
 for (const b of LIB) { const m = mineLib[b.id]; if (m) { b.name = m.name || b.name; b.bpm = m.bpm || b.bpm; } }
 const saveBeat = () => { beat.at = Date.now(); soon(); if (own()) return put('beats', beat.id, beat); mineLib[beat.id] = { name: beat.name, bpm: beat.bpm, at: beat.at }; try { localStorage.setItem('drum-lib', JSON.stringify(mineLib)); } catch {} };
 function showBeat() {
+  seat[beat.x ? 'x' : 'b'] = beat.id;
   if (bpacked) sendIdle();
   if (!own()) editing = false; $('bname').value = beat.name; $('bbpm').value = beat.bpm; $('edit').hidden = !own(); $('bdel').hidden = !own() && items().length < 2; $('bdel').textContent = 'Delete ' + word(); $('bname').setAttribute('aria-label', beat.x ? 'Exercise name' : 'Beat name'); $('bfor').hidden = !!beat.x; $('bup').hidden = !beat.x; if (beat.x) $('bgo').hidden = true;
   $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; $('bcopy').textContent = own() ? 'Make a copy' : 'Copy and edit';
