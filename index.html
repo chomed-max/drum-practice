@@ -650,13 +650,15 @@ const bfit = () => $('bpages').querySelectorAll('canvas,img').forEach(c => c.sty
 $('bsmall').onclick = () => { bsize = Math.max(25, bsize - 15); bfit(); }; $('bbig').onclick = () => { bsize = Math.min(100, bsize + 15); bfit(); };
 async function beatSheet(force) {
   if (force && bpacked) sendIdle();
-  if (pagesFor === beat.id && !force) return; const me = ++bturn, id = pagesFor = beat.id, v = await get('sheet', 'beat:' + id), files = v ? v.files : []; if (me !== bturn) return;
+  if (pagesFor === beat.id && !force) return; const me = ++bturn, id = pagesFor = beat.id, v = await get('sheet', 'beat:' + id), files = v ? [...v.files] : []; let given = null;
+  if (/^[a-z-]+$/.test(beat.page || '')) try { const q = await fetch('sheets/' + beat.page + '.jpg'); if (q.ok) files.unshift(given = await q.blob()); } catch {}
+  if (me !== bturn) return;
   $('bpages').replaceChildren(); $('bsmall').hidden = $('bbig').hidden = !files.length; $('bsheetnote').textContent = files.length ? '' : 'Add a PDF or photos of your notation and they stay with this ' + word() + '.';
   for (const f of files) {
     const g = document.createElement('figure'), x = document.createElement('button'); x.textContent = 'Remove'; $('bpages').append(g);
-    x.onclick = async () => { if (x.textContent === 'Remove') { x.textContent = 'Tap again to remove'; setTimeout(() => x.textContent = 'Remove', 4000); return; } const now = await get('sheet', 'beat:' + id); await put('sheet', 'beat:' + id, { at: Date.now(), files: now.files.filter((_, i) => i !== files.indexOf(f)) }); soon(); beatSheet(true); };
+    x.onclick = async () => { if (x.textContent === 'Remove') { x.textContent = 'Tap again to remove'; setTimeout(() => x.textContent = 'Remove', 4000); return; } const now = await get('sheet', 'beat:' + id); await put('sheet', 'beat:' + id, { at: Date.now(), files: now.files.filter((_, i) => i !== files.filter(y => y !== given).indexOf(f)) }); soon(); beatSheet(true); };
     try { await drawPages(f, c => { g.append(c); bfit(); }, () => me !== bturn); } catch { if (me === bturn) $('bsheetnote').textContent = 'One of these pages could not be opened.'; }
-    if (me !== bturn) return; g.append(x);
+    if (me !== bturn) return; if (f !== given) g.append(x);
   }
 }
 async function addBeatSheet(f) {
@@ -688,9 +690,10 @@ const LIB = [
 /* exercises live with the beats and are marked x. Each line also has h, the hand for every step: R, L or a dot. Quiet notes are ghost notes, so the accents stand out. */
 const NONE = '................', ex = (h, loud = '', k = '') => ({ c: NONE, s: loud ? at16(loud, 'x', h.replace(/[RL]/g, 'g')) : h.replace(/[RL]/g, 'x'), k: at16(k), h });
 LIB.push(...[
- ['hhcaja', 'Paradiddle HH + Caja', 70, [{ c: at16('1 3 4 6'), s: at16('2 5 7 8'), k: at16('1 5'), h: 'R.L.R.R.L.R.L.L.', red: 1 }], 'Say it out loud: right left right right, left right left left. Right hand is always the hi-hat, left hand is always the snare. The kick joins on 1 and 5.', true],
- ['bombocaja', 'Bombo + Caja', 70, [{ c: NONE, s: at16('2 5 7 8'), k: at16('1 3 4 6'), h: 'R.L.R.R.L.R.L.L.' }], 'Say it out loud: right left right right, left right left left. Right is always your right foot on the kick, left is always your left hand on the snare.', true],
- ['bombocajahh', 'Bombo-Caja-HH', 70, [{ c: at16('1 2 3 4 5 6 7 8'), s: at16('2 5 7 8'), k: at16('1 3 4 6'), h: 'R.L.R.R.L.R.L.L.' }], 'Say it out loud: right left right right, left right left left. Right is your foot on the kick, left is your hand on the snare. The right hand keeps the hi-hat going on every number.', true],
+ ['hhcaja', 'Paradiddle HH + Caja', 70, [{ c: at16('1 3 4 6'), s: at16('2 5 7 8'), k: at16('1 5'), h: 'R.L.R.R.L.R.L.L.', red: 1 }], 'Say it out loud: right left right right, left right left left. Right hand is always the hi-hat, left hand is always the snare. The kick joins on 1 and 5.', true, 'paradiddle-hh-caja'],
+ ['bombocaja', 'Bombo + Caja', 70, [{ c: NONE, s: at16('2 5 7 8'), k: at16('1 3 4 6'), h: 'R.L.R.R.L.R.L.L.' }], 'Say it out loud: right left right right, left right left left. Right is always your right foot on the kick, left is always your left hand on the snare.', true, 'bombo-caja'],
+ ['bombocajahh', 'Bombo-Caja-HH', 70, [{ c: at16('1 2 3 4 5 6 7 8'), s: at16('2 5 7 8'), k: at16('1 3 4 6'), h: 'R.L.R.R.L.R.L.L.' }], 'Say it out loud: right left right right, left right left left. Right is your foot on the kick, left is your hand on the snare. The right hand keeps the hi-hat going on every number.', true, 'bombo-caja-hh'],
+ ['oneatatime', 'Green Day, one at a time', 70, [{ c: at16('2 4'), s: at16('3 7'), k: at16('1 5 6 8') }, { c: at16('1 4 8'), s: at16('3 7'), k: at16('2 5 6') }], 'Only one drum on every number, never two together. Say what you hit: kick, hi-hat, snare, hi-hat, kick, kick, snare, kick. Line 2 starts on the hi-hat.', true, 'one-at-a-time'],
  ['para', 'Paradiddle', 60, [ex('RLRRLRLLRLRRLRLL', '1 3 5 7')], 'Say it as you play: right left right right, left right left left. Big note on 1, 3, 5 and 7, everything else small. The two lefts in a row are what builds the left hand.'],
  ['single', 'Single strokes', 60, [ex('RLRLRLRLRLRLRLRL')], 'Close your eyes and listen. If you can tell which hand is which, slow down until you cannot.'],
  ['double', 'Double strokes', 60, [ex('RRLLRRLLRRLLRRLL')], 'The second note of each pair wants to be weaker. Play it on purpose, as loud as the first.'],
@@ -703,7 +706,7 @@ LIB.push(...[
  ['walk', 'Moving accent', 55, [ex('RLRLRLRLRLRLRLRL', '1 3i 6 8i')], 'One big note that moves along, so each hand takes a turn. Keep all the others low and quiet.'],
  ['five', 'Five-stroke roll', 55, [ex('RRLLR...LLRRL...', '3 7')], 'Two, two, one. Finish on the big note, then rest.'],
  ['kit', 'Paradiddle on the kit', 60, [{ c: at16('1 2 2i 3i 5 6 6i 7i'), s: at16('1i 4 4i 5i 8 8i', 'g', at16('3 7')), k: at16('1 5'), h: 'RLRRLRLLRLRRLRLL' }], 'Right hand on the cymbal, left on the snare. It is the same paradiddle, and it turns into a groove.']
-].map(([id, name, bpm, bars, tip, now]) => ({ id: 'ex-' + id, x: true, now, name, bpm, bars, tip })));
+].map(([id, name, bpm, bars, tip, now, page]) => ({ id: 'ex-' + id, x: true, now, page, name, bpm, bars, tip })));
 const word = () => beat.x ? 'exercise' : 'beat', blank = b => b.bars.every(x => !/[^.]/.test(x.c + x.s + x.k)), hands = b => /^[.RL]{16}$/.test(b.h || '') ? b.h : '';
 const PIC = {
  c: '<svg viewBox="0 0 100 36" aria-hidden="true"><ellipse cx="50" cy="22" rx="47" ry="12" fill="#8a6418"/><ellipse cx="50" cy="20" rx="47" ry="12" fill="#e0a92e"/><path d="M50 20 14 27.700A47 12 0 0 1 4 17.500ZM50 20 84 11.700A47 12 0 0 1 96 18.500Z" fill="#f8dc84"/><ellipse cx="50" cy="19" rx="30" ry="7" fill="none" stroke="#a87a1c"/><path d="M38 19q2-9 12-9t12 9q-12 5-24 0Z" fill="#c48d22"/><path d="M42 17q2-5 7-5" stroke="#fbe9b0" stroke-width="2" fill="none"/><path d="M50 3v8" stroke="#333" stroke-width="4"/></svg>',
@@ -791,10 +794,10 @@ $('paper').onclick = e => { const t = e.target.closest('button'); if (!t) return
   else if (t.dataset.q) { const [a, h] = t.dataset.q.split(',').map(Number), same = only === a && half === h; only = same ? -1 : a; half = same ? -1 : h; jump(); }
   else if (t.dataset.x) { beat.bars.splice(i, 1); only = half = -1; saveBeat(); showBeat(); }
   else if (t.id === 'addbar') { beat.bars.push({ ...beat.bars.at(-1) }); saveBeat(); showBeat(); } };
-$('edit').onclick = () => { editing = !editing; showBeat(); }; $('bcopy').onclick = () => { newBeat({ name: beat.name + ' copy', bpm: beat.bpm, bars: beat.bars, tip: beat.tip, x: beat.x }); editing = true; showBeat(); };
+$('edit').onclick = () => { editing = !editing; showBeat(); }; $('bcopy').onclick = () => { newBeat({ name: beat.name + ' copy', bpm: beat.bpm, bars: beat.bars, tip: beat.tip, x: beat.x, page: beat.page }); editing = true; showBeat(); };
 $('bcross').onclick = async () => { // a copy in the other section, with its pages; the original is not touched
   $('bcross').closest('details').open = false; stopBeat(); const from = beat, x = !from.x, v = await get('sheet', 'beat:' + from.id);
-  const b = newBeat({ name: from.name, bpm: from.bpm, tip: from.tip, x: x || undefined, bars: from.bars.map(y => x && !hands(y) ? { ...y, h: NONE } : y) });
+  const b = newBeat({ name: from.name, bpm: from.bpm, tip: from.tip, page: from.page, x: x || undefined, bars: from.bars.map(y => x && !hands(y) ? { ...y, h: NONE } : y) });
   if (v && v.files.length && !await put('sheet', 'beat:' + b.id, { at: Date.now(), files: v.files })) say('The attached pages could not be copied.', true);
   location.hash = x ? 'exercises' : 'beats'; go(); beatSheet(true); soon(); $('beats').scrollTo(0, 0); say(b.name + ' is now in ' + (x ? 'Exercises' : 'Beats') + ' too.'); };
 $('bnew').onclick = () => { stopBeat(); const n = beats.filter(b => !!b.x === (tab === 'x')).length + 1; if (location.hash !== '#' + VIEW[tab]) { location.hash = VIEW[tab]; go(); } newBeat(tab === 'x' ? { name: 'My exercise ' + n, x: true, bars: [{ c: NONE, s: NONE, k: NONE, h: NONE }] } : { name: 'My beat ' + n, bars: [line('1', '', '', '1 2 3 4 5 6 7 8')] }); editing = true; bview = 0; showBeat(); $('beats').scrollTo(0, 0); };
