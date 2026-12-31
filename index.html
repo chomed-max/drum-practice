@@ -41,7 +41,7 @@ h2{font-size:18px;line-height:1.2;margin:0;font-weight:700}p{margin:0}.soft{colo
 .sub{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 0 16px}.sub input{flex:1 1 220px;border-color:transparent;background:var(--fill)}#slinks:empty{display:none}.sub label{color:var(--soft);font-size:15px;display:flex;gap:8px;align-items:center}
 details.m{position:relative}details.m>summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;border-radius:10px;cursor:pointer;--i:var(--i-dots)}details.m>summary::-webkit-details-marker{display:none}details.m[open]>summary{background:var(--sel)}
 details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0005;padding:8px;display:grid;gap:2px}details.m>div button{border-color:transparent;justify-content:flex-start;font-weight:500;font-size:16px}details.m hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}details.m p{padding:6px 15px 2px;font-size:14px;color:var(--soft)}
-#band #secrow,.inband #loop,.inband #clk{display:none!important}#band #wave{cursor:pointer}#band .top{flex-wrap:nowrap}#band .top>div:first-child{flex:1 1 100px}#band .top .row{flex:none;flex-wrap:nowrap}textarea{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px;line-height:1.45;width:100%;resize:vertical;display:block}label.g{display:grid;gap:4px;font-size:15px;color:var(--soft)}label.g>*{color:var(--ink);width:100%}#epick{max-width:100%}#epages{display:grid;gap:12px;justify-items:center}#epages figure{margin:0;display:grid;gap:8px;justify-items:center;width:100%}#epages canvas,#epages img{display:block;width:100%;height:auto;background:#fff;border-radius:8px}a.btn{color:inherit;text-decoration:none}
+.inband #clk,#band #hint{display:none!important}#sp small{display:block;font-size:12px;font-weight:600;color:var(--soft);line-height:1.1;white-space:nowrap}#sp{line-height:1.1}#band .top{flex-wrap:nowrap}#band .top>div:first-child{flex:1 1 100px}#band .top .row{flex:none;flex-wrap:nowrap}textarea{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px;line-height:1.45;width:100%;resize:vertical;display:block}label.g{display:grid;gap:4px;font-size:15px;color:var(--soft)}label.g>*{color:var(--ink);width:100%}#epick{max-width:100%}#epages{display:grid;gap:12px;justify-items:center}#epages figure{margin:0;display:grid;gap:8px;justify-items:center;width:100%}#epages canvas,#epages img{display:block;width:100%;height:auto;background:#fff;border-radius:8px}a.btn{color:inherit;text-decoration:none}
 .cup{--i:var(--i-cup)}.cup[aria-pressed=true]{font-size:22px;background:var(--fill)}.cup[aria-pressed=true]::before{display:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px max(28px,3vw);padding-top:28px;border-top:1px solid var(--line);margin-top:22px}section{display:grid;gap:12px;align-content:start}
 #mixes{margin-bottom:10px}#mixes button{padding:0 8px}
@@ -67,7 +67,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
 @media(max-width:760px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"head" "main"}#body{grid-area:main}header{border-right:0;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}#menu{display:inline-flex}aside{display:none}body.open aside{display:flex;grid-area:main;z-index:6;border:0}main{padding:16px 16px 28px}#msg{padding:8px 16px}#mixes{overflow-x:auto}#mixes button{flex:none;padding:0 13px}#wv{grid-template-columns:104px minmax(0,1fr)}#names span{gap:6px;font-size:14px}#names .ic{width:36px}#wave{height:260px}.dk{flex-wrap:wrap;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}.dk>.row{justify-content:center}.big{width:56px;height:56px}.top{flex-wrap:wrap}}
 @media(max-height:700px) and (min-width:761px){#wave{height:clamp(150px,36vh,260px)}}
 @media(max-width:1000px){.top{flex-wrap:wrap}.top>div:first-child{flex:1 1 300px}}@media(max-width:380px){.top .row{flex:1 1 100%;flex-wrap:wrap}}
-@media(min-width:761px){body.four{grid-template-columns:348px minmax(0,1fr)}}.four nav button{padding:0 3px;font-size:14px}@media(max-width:374px){.four nav{display:grid;grid-template-columns:1fr 1fr}}
+@media(min-width:761px){body.four{grid-template-columns:348px minmax(0,1fr)}}.four nav button{padding:0 3px;font-size:14px}@media(max-width:374px){#deck .row{gap:4px}#time{font-size:15px}#deck .lp{min-width:96px;padding:0 8px}.four nav{display:grid;grid-template-columns:1fr 1fr}}
 </style><script>try{const t=localStorage.getItem('drum-theme');if(t)document.documentElement.dataset.theme=t}catch{}</script></head><body>
 <header><h1>Drum practice room</h1><button id="menu" class="ic">Show list</button><nav aria-label="Sections"><button id="vs">Songs</button><button id="vb">Beats</button><button id="vx">Exercises</button><button id="ve" hidden>Band</button></nav><button id="theme" class="ic">Switch between light and dark</button></header>
 <aside><div id="lists"></div><div id="foot"><p id="ptime" class="soft"></p><p id="synct" class="soft" role="status" hidden></p><div class="row"><label id="addl" class="btn pre" style="--i:var(--i-plus)">Add song<input id="add" type="file" multiple></label><button id="bnew" class="pre" style="--i:var(--i-plus)">New beat</button><button id="gear" class="ic" style="--i:var(--i-gear)">Settings</button></div></div></aside>
@@ -84,7 +84,10 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
  <div id="eone"><div class="top"><div><input id="ename" data-f="title" class="ttl" type="text" aria-label="Song name" autocomplete="off"></div><div class="row"><button id="ecup" class="ic cup">Mark as mastered</button><details class="m"><summary class="ic" aria-label="More"></summary><div><p>Move to</p><button data-ev="now">Working on</button><button data-ev="lib">Library</button><button data-ev="done">Mastered 🏆</button><hr><button id="ebulkm">Add several songs</button><button id="eswap">Use a different file</button><button id="edel">Delete song</button></div></details></div></div>
  <div class="sub"><input data-f="artist" type="text" aria-label="Artist" placeholder="Artist" autocomplete="off"><p id="esync" class="soft" role="status"></p></div>
  <div id="eadd0" hidden style="display:grid;gap:12px;padding:6px 0 10px"><p id="eown"></p><div class="row" id="eaddr"><label class="btn go">Add the song<input id="ecopy" type="file"></label><button id="ebulkb">Add several songs</button><select id="epick" aria-label="Choose from my songs"></select></div></div>
- <div id="eplay"></div><input id="ebulk" type="file" multiple hidden aria-label="Add several songs">
+ <div id="eplay"></div>
+ <div id="ectl" class="cols" style="margin-top:18px;padding-top:20px" hidden>
+ <section><h2>Speed</h2><div class="row" style="flex-wrap:nowrap"><button id="edown" aria-label="Slower by 5 BPM">− 5</button><div style="text-align:center;flex:0 1 170px"><div id="enow" style="font-size:30px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums"></div><div id="esong" class="soft"></div></div><button id="eup" aria-label="Faster by 5 BPM">+ 5</button></div><details id="efix"><summary class="soft">BPM looks wrong?</summary><div class="row"><button id="ehalf">Half</button><button id="edbl">Double</button><button id="etap">Tap along</button></div></details></section>
+ <section><h2>Loop a part</h2><p id="elt" class="soft"></p><div class="row"><button id="ea">Start here</button><button id="eb">End here</button><button id="esave">Save loop</button></div><label class="c"><input id="eramp" type="checkbox">Get faster: 5% more every 4 loops</label></section></div><input id="ebulk" type="file" multiple hidden aria-label="Add several songs">
  <div class="row" style="padding-top:20px"><span class="soft">Listen on</span><span class="row" id="elinks"></span></div>
  <details id="emore" class="sec"><summary><h2 style="display:inline">Notes and lyrics</h2></summary><div style="display:grid;gap:14px;padding-top:12px"><textarea data-f="note" rows="4" aria-label="Notes for everyone" placeholder="Notes everyone in the band can see"></textarea><div class="row"><label class="btn">Add PDF or photos<input id="eadd" type="file" multiple accept="application/pdf,image/*"></label></div><p id="epnote" class="soft"></p><div id="epages"></div></div></details></div>
 </main>
@@ -259,7 +262,7 @@ function list() {
     if (!shut) for (const x of xs) {
       const e = document.createElement('div'), b = document.createElement('button'), a = document.createElement('span'), t = document.createElement('small'), z = document.createElement('span');
       e.className = 'it' + (x.id === cur ? ' on' : ''); e.dataset.id = x.id; if (x.id === cur) b.setAttribute('aria-current', 'true'); a.textContent = (x.band && k === 'now' ? xs.indexOf(x) + 1 + '. ' : '') + x.name; z.className = 'grip pre'; z.setAttribute('aria-hidden', 'true');
-      t.textContent = k === 'done' && P(x.id).d ? day(P(x.id).d) : tab === 'e' ? copyOf(x) ? '' : 'Not added' : tab !== 's' ? x.bpm || '' : x.split || x.id === 'demo' ? '' : 'Not split'; b.append(a, t); e.append(b, z); g.append(e);
+      t.textContent = k === 'done' && P(x.id).d ? day(P(x.id).d) : tab === 'e' ? copyOf(x) ? copyOf(x).bpm ? Math.round(copyOf(x).bpm) + ' BPM' : '' : 'Not added' : tab !== 's' ? x.bpm || '' : x.split || x.id === 'demo' ? '' : 'Not split'; b.append(a, t); e.append(b, z); g.append(e);
       b.onclick = async () => { document.body.classList.remove('open'); if (tab === 'e') { bandCur = x.id; if (location.hash !== '#band') location.hash = 'band'; go(); $('band').scrollTo(0, 0); } else if (tab !== 's') { stopBeat(); beat = x; only = half = -1; editing = false; if (location.hash !== '#' + VIEW[tab]) { location.hash = VIEW[tab]; go(); } else { showBeat(); bestView(); } $('beats').scrollTo(0, 0); } else { if ($('song').hidden) { location.hash = 'songs'; go(); } if (song && song.id === x.id) return; await openSong(x.id); $('song').scrollTo(0, 0); if (song && !song.bpm) findBpm(); } };
     }
     if (!shut && !xs.length) { const p = document.createElement('p'); p.className = 'soft'; p.style.padding = '2px 12px 6px'; p.textContent = k === 'now' ? 'Drag something here from the Library.' : k === 'done' ? 'Tap the trophy when you are happy with how you play something.' : 'Empty.'; g.append(p); }
@@ -325,7 +328,7 @@ async function savedNote() {
 async function show(st) {
   len = st[0][0].length / SR; peaks = st.map(peak); pcm = st.length === 1 ? st[0].map(c => c.slice()) : null;
   state = { pos: 0, playing: false, count: 0, at: 0 }; gain = [1, 1, 1, 1]; solo = -1;
-  send({ stems: st }, [...new Set(st.flat().map(c => c.buffer))]); $('name').value = song.name; $('del').hidden = $('copy').hidden = song.id === 'demo'; copyIdle(); $('del').textContent = 'Delete song'; $('ramp').checked = false; $('time').textContent = shown = '';
+  send({ stems: st }, [...new Set(st.flat().map(c => c.buffer))]); $('name').value = song.name; $('del').hidden = $('copy').hidden = song.id === 'demo'; copyIdle(); $('del').textContent = 'Delete song'; $('ramp').checked = $('eramp').checked = false; $('time').textContent = shown = '';
   meta(); list(); parts(); rate(song.rate || 100); loopSet(song.loop || null, song.loopOn); click(); secs(); sheet(); found(); savedNote(); if (tab === 'e') showBand();
 }
 const PART = [[/vocal|voice|acapella/i, 0], [/drum/i, 1], [/bass/i, 2], [/other|music|guitar|piano|rest/i, 3]];
@@ -549,15 +552,20 @@ function showBand() {
   $('ecup').textContent = x.s === 'done' ? '🏆' : 'Mark as mastered'; $('ecup').setAttribute('aria-pressed', x.s === 'done'); $('ecup').setAttribute('aria-label', x.s === 'done' ? 'Mastered. Tap to move it back to Working on' : 'Mark as mastered'); document.querySelectorAll('[data-ev]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ev === x.s)); $('edel').textContent = 'Delete song';
   const q = encodeURIComponent((x.title + ' ' + x.artist).trim()); $('elinks').replaceChildren(...[['Apple Music', 'https://music.apple.com/search?term='], ['Spotify', 'https://open.spotify.com/search/'], ['YouTube', 'https://www.youtube.com/results?search_query=']].map(([n, u]) => { const e = document.createElement('a'); e.className = 'btn'; e.textContent = n; e.href = u + q; e.target = '_blank'; e.rel = 'noopener noreferrer'; return e; }));
   const own = copyOf(x), here = !!own && song === own, pick = [new Option('Choose from my songs', '')]; for (const s of songs) if (s.id !== 'demo') pick.push(new Option(s.name, s.id)); $('epick').replaceChildren(...pick); $('epick').hidden = pick.length < 2; $('eswap').hidden = !own;
-  const wait = own && !here && bandFail !== own.id; $('eadd0').hidden = here; $('eaddr').hidden = !!wait; $('pl').hidden = $('deck').hidden = !here;
+  const wait = own && !here && bandFail !== own.id; $('eadd0').hidden = here; $('eaddr').hidden = !!wait; $('pl').hidden = $('deck').hidden = $('ectl').hidden = !here; if (shownNew) $('efix').open = false;
   $('eown').textContent = wait ? busy ? 'Another song is being split. This one opens when that is done.' : 'Opening…' : own ? 'This file could not be opened. Add it again.' : 'Add the song to split it into parts and change its speed. The file stays on this device.';
   if (!here) send({ play: false }); if (wait && !busy) bandLoad(); if (shownNew) $('emore').open = !!(x.note || x.pages.length); bandPages();
 }
 /* opens this device's own copy of the song in the player, one at a time */
 let bandFail = ''; async function bandLoad() {
   if (loading) return void setTimeout(bandLoad, 80); const want = () => { const x = !$('band').hidden && bandSong(bandCur); return x ? copyOf(x) : null; }, s = want(); if (!s || song === s || busy) return;
-  loading = true; try { await openSong(s.id); } finally { loading = false; } if (song !== s) bandFail = s.id; showBand();
+  loading = true; try { await openSong(s.id); } finally { loading = false; } if (song !== s) bandFail = s.id; showBand(); if (song === s && !s.bpm) { await findBpm(); if (!s.bpm) $('esong').textContent = 'No BPM found. Open “BPM looks wrong?” and tap along.'; if (tab === 'e') list(); }
 }
+const nudge = d => { if (!song.bpm) return rate(song.rate + d); rate((Math.round(song.bpm * song.rate / 100) + d) / song.bpm * 100); };
+$('edown').onclick = () => nudge(-5); $('eup').onclick = () => nudge(5);
+for (const [a, b] of [['ea', 'seta'], ['eb', 'setb'], ['ehalf', 'half'], ['edbl', 'dbl'], ['etap', 'tap']]) $(a).onclick = () => { $(b).click(); if (b === 'half' || b === 'dbl' || b === 'tap') list(); };
+$('esave').onclick = () => { $('sname').value = 'Loop ' + ((song.sections || []).length + 1); $('save').click(); };
+$('eramp').onchange = () => { $('ramp').checked = $('eramp').checked; if ($('ramp').checked && !song.loopOn) say('Now choose a part to loop. It gets faster until it reaches full speed.'); }; $('ramp').addEventListener('change', () => $('eramp').checked = $('ramp').checked);
 let bandShown = '', bandType, bandDrawn = '', bandTurn = 0; async function bandPages(force) {
   const x = bandSong(bandCur); if (!x || $('band').hidden) return; const mark0 = x.id + x.pages.map(f => f.h).join(); if (mark0 === bandDrawn && !force) return; bandDrawn = mark0; const me = ++bandTurn; $('epages').replaceChildren(); $('epnote').textContent = '';
   for (const f of x.pages) { const b = await get('sheet', 'band:' + f.h); if (me !== bandTurn) return; if (!b) { $('epnote').textContent = 'A page is still on its way.'; continue; }
@@ -572,7 +580,7 @@ $('eswap').onclick = () => { $('eswap').closest('details').open = false; ownCopy
 /* go to Songs with this song. "loading" keeps the page from opening the last song at the same moment */
 async function gotoSong(s) { while (loading) await new Promise(ok => setTimeout(ok, 60)); loading = true; try { location.hash = 'songs'; go(); if (s && (!song || song.id !== s.id)) await openSong(s.id); } finally { loading = false; } $('song').scrollTo(0, 0); return !!song && !!s && song.id === s.id; }
 $('ecopy').onchange = async e => { const f = e.target.files[0], id = bandShown; e.target.value = ''; if (!f || !bandSong(id)) return; if (busy) return say('Wait for the split to finish first.'); while (loading) await new Promise(ok => setTimeout(ok, 60)); loading = true; bandFail = '';
-  try { await addFiles([f], x => { ownCopy[id] = x.id; jot('drum-own', ownCopy); if (bandSong(id).title) x.name = bandSong(id).title; }); } finally { loading = false; } showBand(); };
+  try { await addFiles([f], x => { ownCopy[id] = x.id; jot('drum-own', ownCopy); if (bandSong(id).title) x.name = bandSong(id).title; }); } finally { loading = false; } showBand(); list(); };
 /* several files at once: each goes to the band song whose name is in the file name; the longest name wins */
 $('ebulkb').onclick = $('ebulkm').onclick = () => { $('ebulkm').closest('details').open = false; $('ebulk').click(); };
 $('ebulk').onchange = async e => {
@@ -688,19 +696,20 @@ function parts() {
   STEMS.forEach((_, i) => { $('g' + i).oninput = e => { gain[i] = +e.target.value; mix(); }; $('m' + i).onclick = () => { if (solo >= 0) { gain = eff().map(x => x ? 1 : 0); solo = -1; } gain[i] = gain[i] ? 0 : 1; mix(); }; $('s' + i).onclick = () => { solo = solo === i ? -1 : i; if (solo === i && !gain[i]) gain[i] = 1; mix(); }; });
   mix();
 }
-function rate(r) { r = Math.max(25, Math.min(150, r)); song.rate = r; send({ rate: r / 100 }); $('sp').textContent = r + '%'; document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r)); bpmNote(); saveMeta(); }
-const bpmNote = () => $('now').textContent = song.bpm ? `${Math.round(song.bpm * song.rate) / 100} BPM at ${song.rate}% speed. Detected tempo is an estimate.` : 'No tempo yet. Tap along or find it.';
+function rate(r) { r = Math.max(25, Math.min(150, r)); song.rate = r; send({ rate: r / 100 }); $('sp').textContent = Math.round(r) + '%'; document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r)); bpmNote(); saveMeta(); }
+const bpmNote = () => { const b = song.bpm, v = b && Math.round(b * song.rate / 100); $('enow').textContent = b ? v + ' BPM' : Math.round(song.rate) + '%'; $('esong').textContent = b ? song.rate === 100 ? 'Real speed of the song' : Math.round(song.rate) + '% of ' + Math.round(b) + ' BPM' : 'Finding the BPM…'; $('sp').textContent = Math.round(song.rate) + '%'; if (b && tab === 'e') { const s = document.createElement('small'); s.textContent = v + ' BPM'; $('sp').append(s); }
+  $('now').textContent = b ? `${Math.round(b * song.rate) / 100} BPM at ${Math.round(song.rate)}% speed. Detected tempo is an estimate.` : 'No tempo yet. Tap along or find it.'; };
 function click() { $('bpm').value = song.bpm || ''; $('clk').setAttribute('aria-pressed', +$('cv').value > 0); send({ click: song.bpm ? { period: 60 / song.bpm * SR, offset: song.offset * SR, vol: tab === 'e' ? 0 : +$('cv').value } : { period: 0, offset: 0, vol: 0 } }); bpmNote(); draw(); }
 const setBpm = b => { if (b >= 30 && b <= 300) { song.bpm = Math.round(b * 100) / 100; song.offset ||= 0; click(); saveMeta(); } else click(); };
 const snap = t => { if (!$('snap').checked || !song.bpm) return t; const p = 60 / song.bpm; return Math.round((t - song.offset) / p) * p + song.offset; };
-const sendLoop = () => send({ loop: song.loopOn && tab !== 'e' ? song.loop.map(x => Math.round(x * SR)) : null });
+const sendLoop = () => send({ loop: song.loopOn ? song.loop.map(x => Math.round(x * SR)) : null });
 function loopSet(l, on = true) {
   if (l) { l = [Math.max(0, l[0]), Math.min(len, l[1])]; if (l[1] - l[0] < .2) l = null; }
   song.loop = l; song.loopOn = !!(l && on); sendLoop();
   for (const b of [$('loop'), $('loop2')]) { b.setAttribute('aria-pressed', song.loopOn); b.textContent = song.loopOn ? 'Loop on' : 'Loop off'; } $('save').disabled = !l;
   document.querySelectorAll('[data-n]').forEach(b => b.disabled = !l);
   $('hint').hidden = !!(song.sections || []).length; $('lt').textContent = l ? `${fmt1(l[0])} to ${fmt1(l[1])}${song.bpm ? ', about ' + Math.round((l[1] - l[0]) * song.bpm / 60) + ' beats' : ''}` : 'No section selected. Drag across the sound above, or tap Start here and End here while it plays.';
-  draw(); saveMeta();
+  $('elt').textContent = l ? `${fmt(l[0])} to ${fmt(l[1])}. ${song.loopOn ? 'It repeats when you press Play.' : 'Loop is off.'}` : 'Drag across the song above, or tap these while it plays.'; $('esave').disabled = !l; draw(); saveMeta();
 }
 function secs() { $('secs').replaceChildren(...(song.sections || []).map((x, i) => { const s = document.createElement('span'), a = document.createElement('button'), b = document.createElement('button'); a.textContent = x.n; b.textContent = '×'; b.ariaLabel = 'Remove ' + x.n; a.onclick = () => { loopSet([x.a, x.b]); seek(x.a); }; b.onclick = () => { song.sections.splice(i, 1); secs(); saveMeta(); }; s.append(a, b); return s; })); }
 $('play').onclick = play; $('back').onclick = () => seek(state.pos - 5);
@@ -730,12 +739,12 @@ function draw() {
   if (!W || !song) return; const [a, b] = win(), x = t => (t - a) / (b - a) * W, n = peaks.length, e = eff();
   const K = ink(); g.clearRect(0, 0, W, H); const top = n > 1 ? 0 : 4;
   if (n > 1) { g.fillStyle = K.line; for (let i = 0; i < 4; i++) g.fillRect(0, Math.round(H / 4 * i), W, 1); g.fillRect(0, H - 1, W, 1); }
-  if (song.loop && tab !== 'e') { g.fillStyle = K.ink; g.globalAlpha = song.loopOn ? .13 : .06; g.fillRect(x(song.loop[0]), 0, x(song.loop[1]) - x(song.loop[0]), H); g.globalAlpha = 1; }
+  if (song.loop) { g.fillStyle = K.ink; g.globalAlpha = song.loopOn ? .13 : .06; g.fillRect(x(song.loop[0]), 0, x(song.loop[1]) - x(song.loop[0]), H); g.globalAlpha = 1; }
   if (view && song.bpm) { const p = 60 / song.bpm; g.fillStyle = K.ink; for (let k = Math.ceil((a - song.offset) / p); k * p + song.offset < b; k++) { g.globalAlpha = k % 4 ? .12 : .4; g.fillRect(x(k * p + song.offset), 0, 1, H); } g.globalAlpha = 1; }
   peaks.forEach((p, i) => { const h = H / n, mid = h * (i + .5); g.fillStyle = n > 1 ? K.s[i] : K.ink; g.globalAlpha = .3 + .7 * e[i];
     for (let q = 0; q < W; q += 4) { const s = (a + q / W * (b - a)) * SR / 512 | 0, f = (a + (q + 4) / W * (b - a)) * SR / 512 | 0; let m = 0; for (let k = s; k <= f && k < p.length; k++) if (p[k] > m) m = p[k]; const y = Math.max(2, m / 255 * h * .8); g.fillRect(q, mid - y / 2, 2.5, y); } });
   g.globalAlpha = 1;
-  if (song.loop && tab !== 'e') { g.fillStyle = K.ink; for (const t of song.loop) g.fillRect(x(t) - 1, 0, 2, H); }
+  if (song.loop) { g.fillStyle = K.ink; for (const t of song.loop) g.fillRect(x(t) - 1, 0, 2, H); }
   g.fillStyle = K.act; g.fillRect(x(pos()) - 1, 0, 2, H); g.beginPath(); g.arc(x(pos()), 6, 6, 0, 7); g.fill();
 }
 /* canvas colours come from the page theme; read once per theme */
@@ -745,8 +754,8 @@ function paint() { inks = null; document.documentElement.classList.toggle('isdar
 $('theme').onclick = () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('drum-theme', t); } catch {} paint(); }; mql.addEventListener('change', paint); setTimeout(paint);
 const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); }); ro.observe(cv);
 const at = e => { const [a, b] = win(), r = cv.getBoundingClientRect(); return Math.max(0, Math.min(len, a + (e.clientX - r.left) / r.width * (b - a))); };
-cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const w = pos(); dragging = { w, x: e.clientX }; const t = at(e), [a, b] = win(), px = (b - a) / W; dragging.t = t; if (song.loop && tab !== 'e') { const i = Math.abs(song.loop[0] - t) < Math.abs(song.loop[1] - t) ? 0 : 1; if (Math.abs(song.loop[i] - t) < 14 * px) dragging.t = song.loop[1 - i], dragging.on = true; } };
-cv.onpointermove = e => { if (!dragging || tab === 'e') return; if (Math.abs(e.clientX - dragging.x) > 8) dragging.on = dragging.moved = true; if (dragging.moved) { const t = at(e); song.loop = [Math.min(t, dragging.t), Math.max(t, dragging.t)]; draw(); } };
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const w = pos(); dragging = { w, x: e.clientX }; const t = at(e), [a, b] = win(), px = (b - a) / W; dragging.t = t; if (song.loop) { const i = Math.abs(song.loop[0] - t) < Math.abs(song.loop[1] - t) ? 0 : 1; if (Math.abs(song.loop[i] - t) < 14 * px) dragging.t = song.loop[1 - i], dragging.on = true; } };
+cv.onpointermove = e => { if (!dragging) return; if (Math.abs(e.clientX - dragging.x) > 8) dragging.on = dragging.moved = true; if (dragging.moved) { const t = at(e); song.loop = [Math.min(t, dragging.t), Math.max(t, dragging.t)]; draw(); } };
 cv.onpointerup = e => { const d = dragging; if (!d) return; const t = at(e); dragging = null; if (d.moved) { const l = song.loop.map(snap); if (l[1] - l[0] < .2) l[1] = l[0] + (song.bpm ? 60 / song.bpm : .5); loopSet(l); if (state.pos < l[0] || state.pos > l[1]) seek(l[0]); } else seek(t); draw(); };
 cv.onpointercancel = () => { dragging = null; loopSet(song.loop, song.loopOn); };
 let shown = ''; (function frame() { if (song) { const t = state.count && state.playing ? 'Count ' + (5 - state.count) : fmt(pos()) + ' / ' + fmt(len); if (t !== shown) $('time').textContent = shown = t; if (state.playing) draw(); } requestAnimationFrame(frame); })();
