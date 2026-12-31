@@ -50,7 +50,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
 .st{display:grid;grid-template-columns:86px 1fr 64px;gap:10px;align-items:center;font-weight:600}
 #bar{height:10px;background:var(--fill);border-radius:6px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--act)}
 #bpm{width:104px;font-size:20px;font-weight:700}label.f{display:grid;grid-template-columns:60px 1fr;align-items:center;gap:8px;font-weight:600}label.c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}label.c input{width:22px;height:22px;accent-color:var(--act);flex:none}
-#secs{display:flex;flex-wrap:wrap;gap:8px}#secs span{display:inline-flex}#secs span button:first-child{border-radius:10px 0 0 10px;border-right:0}#secs span button:last-child{border-radius:0 10px 10px 0;padding:0 11px;color:var(--soft)}
+#secs{display:flex;flex-wrap:wrap;gap:8px}#secs span,#sharedb span{display:inline-flex}#secs span button:first-child,#sharedb span button:first-child{border-radius:10px 0 0 10px;border-right:0}#secs span button:last-child,#sharedb span button:last-child{border-radius:0 10px 10px 0;padding:0 11px;color:var(--soft)}
 .dk{flex:none;background:var(--side);border-top:1px solid var(--line);padding:12px max(20px,2.4vw) calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px 18px;align-items:center;justify-content:space-between}.dk>.row{flex-wrap:nowrap}
 #time{font-variant-numeric:tabular-nums;font-weight:650;font-size:18px;white-space:nowrap}#sp{min-width:52px;text-align:center;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}#speeds .seg button{padding:0 11px;font-variant-numeric:tabular-nums}
 #bbpm{width:76px;font-size:28px;font-weight:750;height:52px;border-color:transparent;background:none;padding:0;text-align:center;-moz-appearance:textfield}#bbpm::-webkit-inner-spin-button{display:none}
@@ -85,7 +85,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
  <div class="sub"><input data-f="artist" type="text" aria-label="Artist" placeholder="Artist" autocomplete="off"><p id="esync" class="soft" role="status"></p></div>
  <div class="cols" style="border:0;margin:0;padding-top:4px">
  <section><h2>Listen</h2><div class="row" id="elinks"></div><label class="g">Link to the version we play<input data-f="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Paste a link"></label></section>
- <section><h2>Practise it</h2><p id="eown" class="soft"></p><div class="row"><button id="eopen" class="go" hidden>Open in Songs</button><select id="epick" aria-label="My copy of this song"></select></div></section>
+ <section><h2>Practise it</h2><p id="eown" class="soft"></p><div class="row"><button id="eopen" class="go" hidden>Open in Songs</button><label id="ecopyl" class="btn go">Add my copy<input id="ecopy" type="file"></label></div><div id="eloops" class="row"></div><details id="epickd"><summary class="soft">Wrong song? Choose another</summary><select id="epick" aria-label="My copy of this song"></select></details></section>
  <section><h2>How we play it</h2><div class="row" style="flex-wrap:nowrap"><label class="g" style="flex:1">BPM<input data-f="bpm" type="text" inputmode="numeric" autocomplete="off"></label><label class="g" style="flex:1">Key<input data-f="key" type="text" placeholder="Am, G…" autocomplete="off"></label></div><label class="g">Structure<textarea data-f="form" rows="5" placeholder="Intro, verse, chorus, stop…"></textarea></label></section>
  <section><h2>Notes for everyone</h2><textarea data-f="note" rows="9" aria-label="Notes for everyone" placeholder="What to practise, who starts, what to remember"></textarea></section></div>
  <div class="sec"><div class="row sp"><h2>Drum beat</h2><div class="row"><button id="ebgo" hidden>Open in Beats</button><select id="ebeat" aria-label="Drum beat for this song"></select></div></div><div class="paper" id="epaper"></div></div>
@@ -105,13 +105,14 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
  <div class="seg" id="mixes"></div>
  <div id="wv"><div id="names"></div><canvas id="wave" aria-label="Song waveform. Tap to jump, drag to loop a section."></canvas></div>
  <div class="row sp" style="padding-top:12px"><div class="row"><div id="secs"></div><span id="hint" class="soft">Drag across the sound to loop a section.</span></div><button id="zoom" class="ic o" aria-pressed="false" style="--i:var(--i-zoom)">Zoom in</button></div>
+ <div id="shared" style="padding-top:14px" hidden><p id="sharedn" class="soft" style="margin-bottom:8px"></p><div class="row" id="sharedb"></div></div>
  <div id="need" class="row" style="padding-top:14px"><button id="split" class="go">Split into parts</button><p class="soft" style="flex:1 1 220px">Then you can mute the drums or hear one part alone. It happens on your device, once per song.</p></div>
  <div id="prog" style="padding-top:14px" hidden><p id="progt" class="soft" style="margin-bottom:8px"></p><div id="bar"><i></i></div></div>
 <div class="cols">
 <section><h2>Loop a section</h2>
  <div class="row"><button id="seta">Start here</button><button id="setb">End here</button><button id="loop2" class="pre lp" aria-pressed="false">Loop off</button></div><p id="lt" class="soft">No section selected</p>
  <div class="row"><button data-n="0,-1" aria-label="Start one beat earlier">Start −1</button><button data-n="0,1" aria-label="Start one beat later">Start +1</button><button data-n="1,-1" aria-label="End one beat earlier">End −1</button><button data-n="1,1" aria-label="End one beat later">End +1</button></div>
- <div class="row"><input id="sname" type="text" placeholder="Verse, fill, chorus" aria-label="Section name" style="flex:1 1 140px"><button id="save">Save section</button></div>
+ <div class="row"><input id="sname" type="text" placeholder="Verse, fill, chorus" aria-label="Section name" style="flex:1 1 140px"><button id="save">Save section</button><button id="savee" hidden>Save for the band</button></div>
  <label class="c"><input id="snap" type="checkbox" checked>Snap to beats</label><label class="c"><input id="ramp" type="checkbox">Speed up 5% every 4 loops, up to 100%</label>
 </section>
 <section id="mixer"><h2>Volume of each part</h2><div id="stems"></div></section>
@@ -295,7 +296,7 @@ const curOf = t => t === 'b' ? beat : song;
 document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [t, k] = b.dataset.mv.split(':'); b.closest('details').open = false; if (curOf(t)) moveTo(curOf(t).id, k); });
 for (const [t, c, n] of [['b', 'bcup', 'bnote'], ['s', 'scup', 'snote']]) { $(c).onclick = () => { const x = curOf(t); if (x) moveTo(x.id, where(x) === 'done' ? 'now' : 'done'); }; $(n).onchange = e => { const x = curOf(t); if (x) mark(x.id, { s: where(x), n: e.target.value.trim() }); }; $(n).onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
 $('blink').onchange = e => { const s = songs.find(x => x.id === e.target.value); mark(beat.id, { s: where(beat), l: s ? { id: s.id, name: s.name } : undefined }); meta(); };
-$('bgo').onclick = async () => { const s = linked(beat); location.hash = 'songs'; go(); if (s && (!song || song.id !== s.id)) await openSong(s.id); };
+$('bgo').onclick = () => gotoSong(linked(beat));
 $('tosheet').onclick = () => $('sheet').scrollIntoView({ block: 'start' }); $('clk').onclick = () => { if (!song.bpm) return say('Set the BPM first, under Tempo and click.'); $('cv').value = +$('cv').value ? 0 : .7; click(); };
 $('bclk').onclick = () => { $('bck').checked = !$('bck').checked; $('bclk').setAttribute('aria-pressed', $('bck').checked); }; $('bck').addEventListener('change', () => $('bclk').setAttribute('aria-pressed', $('bck').checked));
 document.addEventListener('click', e => document.querySelectorAll('details.m[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('#ren,#edit,#bcopy')) d.open = false; }));
@@ -329,15 +330,15 @@ async function show(st) {
   len = st[0][0].length / SR; peaks = st.map(peak); pcm = st.length === 1 ? st[0].map(c => c.slice()) : null;
   state = { pos: 0, playing: false, count: 0, at: 0 }; gain = [1, 1, 1, 1]; solo = -1;
   send({ stems: st }, [...new Set(st.flat().map(c => c.buffer))]); $('name').value = song.name; $('del').hidden = $('copy').hidden = song.id === 'demo'; copyIdle(); $('del').textContent = 'Delete song'; $('ramp').checked = false; $('time').textContent = shown = '';
-  meta(); list(); parts(); rate(song.rate || 100); loopSet(song.loop || null, song.loopOn); click(); secs(); sheet(); found(); savedNote();
+  meta(); list(); parts(); rate(song.rate || 100); loopSet(song.loop || null, song.loopOn); click(); bandTempo(); secs(); sheet(); found(); savedNote();
 }
 const PART = [[/vocal|voice|acapella/i, 0], [/drum/i, 1], [/bass/i, 2], [/other|music|guitar|piano|rest/i, 3]];
-async function addFiles(files) {
+async function addFiles(files, tie) { // tie: called with a new song before it opens, to link it to a band song
   files = [...files]; if (!files.length) return;
   if (busy) return say('Wait for the split to finish first.');
   audio().catch(() => {});
   const packs = []; for (const f of files) if (await isPack(f)) packs.push(f);
-  if (packs.length) { let last; for (const f of packs) try { last = await unpack(f); } catch (e) { return say(f.name + ' could not be added: ' + e.message + '.', true); } files = files.filter(f => !packs.includes(f)); if (!files.length) { await openSong(last.id); return say(last.name + ' is ready on this device.'); } }
+  if (packs.length) { let last; for (const f of packs) try { last = await unpack(f); } catch (e) { return say(f.name + ' could not be added: ' + e.message + '.', true); } files = files.filter(f => !packs.includes(f)); if (!files.length) { if (tie) { tie(last); await put('meta', last.id, last); } await openSong(last.id); say(last.name + ' is ready on this device.'); return last; } }
   const id = f => 's' + Date.now() + Math.random().toString(36).slice(2, 6), clean = n => n.replace(/(\.(mp3|m4a|aac|wav|flac|aiff?|txt|download|bin|drumsong))+$/i, '').replace(/^\d+[\s._-]+/, '').replace(/_/g, ' ').trim();
   const slots = files.map(f => (PART.find(p => p[0].test(f.name)) || [])[1]);
   let first = null;
@@ -352,11 +353,11 @@ async function addFiles(files) {
   } else for (const f of files) {
     say('Adding ' + f.name + '…', true);
     try { await decode(f); } catch { say(f.size < 300000 ? f.name + ' is only ' + Math.max(1, Math.round(f.size / 1000)) + ' KB, too small to be a whole song. The download did not work or did not finish. Download it again.' : /\.download/i.test(f.name) ? f.name + ' has not finished downloading. Open the downloads list in Safari and let it finish.' : f.name + ' could not be read. Copy-protected Apple Music downloads will not work; use an MP3, M4A or WAV you own.', true); continue; }
-    const s = { id: id(), name: clean(f.name) || 'New song', rate: 100, sections: [], split: false };
+    const s = { id: id(), name: clean(f.name) || 'New song', rate: 100, sections: [], split: false }; if (tie) tie(s);
     const ok = await put('audio', s.id, new Blob([await f.arrayBuffer()], { type: f.type })); await put('meta', s.id, s); songs.push(s); prog[s.id] = { s: 'now', o: Date.now(), at: Date.now() }; jot('drum-prog', prog); first ||= s;
     if (!ok) setTimeout(() => say('This browser would not store the song, so it will be gone when you close the page.', true), 500);
   }
-  if (first) { await openSong(first.id); if (!first.bpm) await findBpm(); }
+  if (first) { await openSong(first.id); if (!first.bpm) await findBpm(); } return first;
 }
 /* A song file for the person's other devices: header, then each part, then sheet music.
    Parts are lossless: difference from the last sample, high and low bytes apart, gzip. */
@@ -497,7 +498,7 @@ addEventListener('online', () => sync()); setInterval(() => { if (document.hidde
 /* The band: songs shared through a second private repository, drum-band, with its own key.
    Every field of every song carries the time it changed and the newest wins, so two people can edit the same song.
    Pages are kept by their fingerprint. Song audio is never shared. */
-const BREPO = REPO.replace(/[^/]+$/, 'drum-band'), BN = /^e\d+[a-z0-9]*$/, BF = /^(title|artist|link|bpm|key|form|note|beat|s|o|d|gone|p:[0-9a-f]{64})$/;
+const BREPO = REPO.replace(/[^/]+$/, 'drum-band'), BN = /^e\d+[a-z0-9]*$/, BF = /^[a-z]{1,12}(:[0-9a-z]{1,64})?$/;
 let band = recall('drum-band'), bandKey = '', bandCur = '', ownCopy = recall('drum-own'), bandBusy = false, bandAgain = false, bandT, bandLast = 0, bandBad = '', bandHalt = false; try { bandKey = localStorage.getItem('drum-band-key') || ''; } catch {}
 const newer = (a, b) => !a ? b : !b ? a : (a.at || 0) !== (b.at || 0) ? ((a.at || 0) > (b.at || 0) ? a : b) : canon(a) >= canon(b) ? a : b;
 function bandJoin(a, b) {
@@ -511,6 +512,8 @@ function bandSong(id) {
   const f = band.songs[id]; if (!f) return; const v = k => f[k] && f[k].v !== null ? f[k].v : undefined, w = k => v(k) === undefined ? '' : String(v(k)), n = v('o'), bt0 = v('beat');
   return { band: true, id, gone: !!v('gone'), name: w('title') || 'New song', title: w('title'), artist: w('artist'), link: w('link'), bpm: w('bpm'), key: w('key'), form: w('form'), note: w('note'), s: NAMES[v('s')] ? v('s') : 'lib', o: typeof n === 'number' ? n : undefined, d: +v('d') || undefined,
     beat: bt0 && Array.isArray(bt0.bars) && bt0.bars.length && bt0.bars.length < 33 && bt0.bars.every(barOk) ? bt0 : null,
+    grid: v('grid') && +v('grid').bpm >= 30 && +v('grid').bpm <= 300 && Number.isFinite(v('grid').offset) ? { ...v('grid'), at: f.grid.at } : null,
+    loops: Object.keys(f).filter(k => k.startsWith('l:') && f[k].v && Number.isFinite(f[k].v.a) && Number.isFinite(f[k].v.b) && f[k].v.a >= 0 && f[k].v.b > f[k].v.a).map(k => ({ k, n: String(f[k].v.n || 'Loop').slice(0, 40), a: f[k].v.a, b: f[k].v.b, len: +f[k].v.len || 0 })).sort((a, b) => a.a - b.a || a.b - b.b),
     pages: Object.keys(f).filter(k => k.startsWith('p:') && f[k].v).map(k => ({ h: k.slice(2), type: String(f[k].v.type), size: +f[k].v.size || 0, n: +f[k].v.n || 0 })).sort((a, b) => a.n - b.n) };
 }
 const bandSongs = () => Object.keys(band.songs).sort().map(bandSong).filter(x => !x.gone), bandName = () => band.name && String(band.name.v) || '';
@@ -520,7 +523,7 @@ function bandSoon() { if (!bandKey) return; clearTimeout(bandT); bandT = setTime
 async function bandRound() {
   const q = await hub('/contents/band.json', { key: bandKey, repo: BREPO }); if (!q.ok && q.status !== 404) throw new Snag('GitHub refused the request (' + q.status + '). The band list will try again later.');
   let far = null; if (q.ok) { try { far = JSON.parse(await (await fetch('data:application/json;base64,' + q.v.content.replace(/\s/g, ''))).text()); } catch { throw new Snag('The band list could not be read, so nothing was changed.', true); } if (far.v !== 1) throw new Snag('Someone in the band has a newer version of the app. Close and reopen the app to update it.', true); }
-  const was = canon(band), saved = far ? canon(far) : ''; band = bandJoin(band, far || {}); const here = canon(band); jot('drum-band', band); if (was !== here) { bandTab(); showBand(); if (tab === 'e') list(); }
+  const was = canon(band), saved = far ? canon(far) : ''; band = bandJoin(band, far || {}); const here = canon(band); jot('drum-band', band); if (was !== here) { bandTab(); showBand(); if (tab === 'e') list(); if (song) { if (!state.playing) bandTempo(); ties(); } }
   const there = new Set; for (const s of Object.values((far || {}).songs || {})) for (const k in s) if (k.startsWith('p:') && s[k].v) there.add(k.slice(2));
   let fresh = false; for (const s of bandSongs()) for (const f of s.pages) { const got = await get('sheet', 'band:' + f.h);
     if (!got) { const g = await hub('/contents/pages/' + f.h, { raw: true, key: bandKey, repo: BREPO }); if (!g.ok) continue; const b = new Blob([g.v], { type: /pdf/.test(f.type) ? 'application/pdf' : 'image/jpeg' }); if (await digest(b) === f.h) { await put('sheet', 'band:' + f.h, b); if (s.id === bandCur) fresh = true; } }
@@ -547,14 +550,14 @@ const copyOf = x => { const o = ownCopy[x.id]; if (o === 'none') return null; co
 function showBand() {
   if ($('band').hidden) return; const all = bandSongs(); let x = all.find(y => y.id === bandCur); if (!x) { x = inList('now')[0] || inList('lib')[0] || all[0]; bandCur = x ? x.id : ''; }
   /* another song: finish what is being typed first, so it is saved with the song it belongs to */
-  const id = x ? x.id : '', f0 = document.activeElement; if (bandShown !== id) { if (f0 && f0.dataset.f) f0.blur(); clearTimeout(bandType); bandShown = id; }
+  const id = x ? x.id : '', shownNew = bandShown !== id, f0 = document.activeElement; if (bandShown !== id) { if (f0 && f0.dataset.f) f0.blur(); clearTimeout(bandType); bandShown = id; }
   $('enone').hidden = !!x; $('eone').hidden = !x; if (!x) return;
   $('band').querySelectorAll('[data-f]').forEach(e => { if (document.activeElement !== e) e.value = x[e.dataset.f] || ''; });
   $('ecup').textContent = x.s === 'done' ? '🏆' : 'Mark as mastered'; $('ecup').setAttribute('aria-pressed', x.s === 'done'); $('ecup').setAttribute('aria-label', x.s === 'done' ? 'Mastered. Tap to move it back to Working on' : 'Mark as mastered'); document.querySelectorAll('[data-ev]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ev === x.s)); $('edel').textContent = 'Delete song';
   const q = encodeURIComponent((x.title + ' ' + x.artist).trim()), a = (t, u, c) => { const e = document.createElement('a'); e.className = 'btn' + (c ? ' go' : ''); e.textContent = t; e.href = u; e.target = '_blank'; e.rel = 'noopener noreferrer'; return e; };
   $('elinks').replaceChildren(...(/^https:\/\/[^\s]+$/i.test(x.link) ? [a('Play our version', x.link, true)] : []), a('Apple Music', 'https://music.apple.com/search?term=' + q), a('Spotify', 'https://open.spotify.com/search/' + q), a('YouTube', 'https://www.youtube.com/results?search_query=' + q));
-  const own = copyOf(x), pick = [new Option(own ? 'Not this one' : 'Choose from my songs', 'none')]; for (const s of songs) if (s.id !== 'demo') pick.push(new Option(s.name, s.id, false, s === own)); $('epick').replaceChildren(...pick); $('epick').hidden = pick.length < 2; $('eopen').hidden = !own;
-  $('eown').textContent = own ? 'Your copy is on this device: ' + own.name + '. Open it to slow it down, loop it or mute a part.' : 'To slow it down, loop it or mute a part, add your own copy of the song in Songs. Copies stay on your device and are not shared with the band.';
+  const own = copyOf(x), pick = [new Option(own ? 'Not this one' : 'Choose from my songs', 'none')]; for (const s of songs) if (s.id !== 'demo') pick.push(new Option(s.name, s.id, false, s === own)); $('epick').replaceChildren(...pick); $('epickd').hidden = pick.length < 2; if (shownNew) $('epickd').open = false; $('epickd').firstElementChild.textContent = own ? 'Wrong song? Choose another' : 'Already in my Songs? Choose it'; $('eopen').hidden = !own; $('ecopyl').hidden = !!own; $('eloops').replaceChildren(...x.loops.map(l => { const e = document.createElement(own ? 'button' : 'span'); e.textContent = l.n + ' · ' + fmt(l.a); if (own) e.onclick = () => openCopy(l); else e.className = 'soft'; return e; }));
+  $('eown').textContent = own ? 'Ready to loop, slow down and split.' : 'Add your music file to loop, slow down and split it. Only you will have it.' + (x.loops.length ? ' Loops waiting for you:' : '');
   const bs = [new Option(x.beat ? 'Remove the beat' : 'Add one of my beats', '')]; if (x.beat) bs.push(new Option(String(x.beat.name), 'now', false, true)); for (const b of [...beats, ...LIB]) if (!off(b) && !blank(b)) bs.push(new Option(b.name, b.id)); $('ebeat').replaceChildren(...bs); $('ebgo').hidden = !x.beat;
   const v = staffView; staffView = false; $('epaper').innerHTML = x.beat ? sheetOf(x.beat.bars, false, false) : ''; staffView = v; bandPages();
 }
@@ -568,7 +571,29 @@ $('band').querySelectorAll('[data-f]').forEach(e => { e.onchange = () => { let v
 document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { b.closest('details').open = false; moveTo(bandCur, b.dataset.ev); }); $('ecup').onclick = () => moveTo(bandCur, bandSong(bandCur).s === 'done' ? 'now' : 'done');
 $('edel').onclick = () => { if ($('edel').textContent === 'Delete song') { $('edel').textContent = 'Tap again to delete for everyone'; setTimeout(() => $('edel').textContent = 'Delete song', 4000); return; } const x = bandSong(bandCur); $('edel').closest('details').open = false; bandSet(x.id, { gone: true }); bandCur = ''; bandTab(); showBand(); list(); say(x.name + ' is deleted for the band. You can bring it back in Settings.'); };
 $('epick').onchange = e => { ownCopy[bandCur] = e.target.value; jot('drum-own', ownCopy); showBand(); };
-$('eopen').onclick = async () => { const s = copyOf(bandSong(bandCur)); location.hash = 'songs'; go(); if (s && (!song || song.id !== s.id)) await openSong(s.id); };
+/* go to Songs with this song. "loading" keeps the page from opening the last song at the same moment */
+async function gotoSong(s) { while (loading) await new Promise(ok => setTimeout(ok, 60)); loading = true; try { location.hash = 'songs'; go(); if (s && (!song || song.id !== s.id)) await openSong(s.id); } finally { loading = false; } $('song').scrollTo(0, 0); return !!song && !!s && song.id === s.id; }
+const playLoop = l => { if (l.a > len - .5) return say('Your version of the song is shorter, so this loop is not in it.'); loopSet([l.a, Math.min(l.b, len)]); seek(l.a); };
+async function openCopy(l) { const s = copyOf(bandSong(bandCur)); if (await gotoSong(s) && l && l.a !== undefined) playLoop(l); else if (song && !song.bpm) findBpm(); }
+$('eopen').onclick = () => openCopy();
+$('ecopy').onchange = async e => { const f = e.target.files[0], id = bandShown; e.target.value = ''; if (!f || !bandSong(id)) return; if (busy) return say('Wait for the split to finish first.'); while (loading) await new Promise(ok => setTimeout(ok, 60)); loading = true; let s;
+  try { location.hash = 'songs'; go(); s = await addFiles([f], x => { ownCopy[id] = x.id; jot('drum-own', ownCopy); if (bandSong(id).title) x.name = bandSong(id).title; }); } finally { loading = false; }
+  if (!s) { bandCur = id; location.hash = 'band'; go(); } };
+/* the band's loops and tempo on the player, for a song that is in the band list */
+const bandOf = s => bandKey && s && s.id !== 'demo' ? bandSongs().find(x => copyOf(x) === s) : null, sameGrid = (g, s) => g && Math.abs(g.bpm - s.bpm) < .005 && Math.abs(g.offset - (s.offset || 0)) < .002;
+function useGrid(g) { song.bpm = +g.bpm; song.offset = +g.offset; song.one = !!g.one; song.gridAt = g.at; saveMeta(); }
+function bandTempo() { const x = bandOf(song), g = x && x.grid; if (!g || song.gridAt === g.at || song.bpm && song.gridAt === undefined) return; const was = sameGrid(g, song); useGrid(g); click(); if (!was) setTimeout(() => say('The tempo your band shared is set: ' + g.bpm + ' BPM.'), 50); }
+const shareLoop = (x, l) => bandSet(x.id, { ['l:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)]: { n: String(l.n).slice(0, 40), a: Math.round(l.a * 1000) / 1000, b: Math.round(l.b * 1000) / 1000, len: Math.round(len * 10) / 10 } });
+function ties() {
+  const x = bandOf(song), box = $('shared'); box.hidden = !x; $('savee').hidden = !x; $('savee').disabled = !song || !song.loop; if (!x) return; const mine = song.sections || [], btn = (t, f) => { const e = document.createElement('button'); e.textContent = t; e.onclick = f; return e; };
+  const odd = [...x.loops, ...(x.grid ? [x.grid] : [])].map(l => +l.len && len - l.len).find(d => Math.abs(d) > 1);
+  $('sharedn').textContent = (x.loops.length ? 'Loops from the band' : 'Share with the band') + (odd ? '. Your version is ' + Math.round(Math.abs(odd)) + ' s ' + (odd > 0 ? 'longer' : 'shorter') + ' than the one they were marked on, so they may start in the wrong place.' : '');
+  $('sharedb').replaceChildren(...x.loops.map(l => { const s = document.createElement('span'), b = btn('×', () => { if (b.textContent === '×') { b.textContent = 'Remove for everyone?'; setTimeout(() => b.textContent = '×', 4000); return; } bandSet(x.id, { [l.k]: null }); ties(); }); b.ariaLabel = 'Remove ' + l.n + ' for everyone'; s.append(btn(l.n, () => playLoop(l)), b); return s; }),
+    ...(mine.length ? [btn('Share my ' + (mine.length > 1 ? mine.length + ' saved loops' : 'saved loop'), () => { for (const l of mine) shareLoop(x, l); song.sections = []; saveMeta(); secs(); say('Shared. The others see them on their own copy of the song.'); })] : []),
+    ...(x.grid && !sameGrid(x.grid, song) ? [btn('Use the band tempo, ' + x.grid.bpm + ' BPM', () => { useGrid(x.grid); click(); })] : []),
+    ...(song.bpm && !sameGrid(x.grid, song) ? [btn('Share my tempo, ' + song.bpm + ' BPM', () => { const c = { grid: { bpm: song.bpm, offset: song.offset || 0, one: !!song.one, len: Math.round(len * 10) / 10 } }; if (!x.bpm) c.bpm = String(Math.round(song.bpm)); bandSet(x.id, c); song.gridAt = band.songs[x.id].grid.at; saveMeta(); ties(); say('Tempo shared with the band.'); })] : []));
+}
+$('savee').onclick = () => { const x = bandOf(song); if (!x || !song.loop) return; shareLoop(x, { n: $('sname').value.trim() || 'Loop ' + (x.loops.length + 1), a: song.loop[0], b: song.loop[1] }); $('sname').value = ''; ties(); say('Saved for the band.'); };
 $('ebeat').onchange = e => { const v = e.target.value; if (v === 'now') return; const b = [...beats, ...LIB].find(y => y.id === v); bandSet(bandCur, { beat: b ? { name: b.name, bpm: b.bpm, bars: b.bars } : null }); showBand(); };
 $('ebgo').onclick = () => { const b = bandSong(bandCur).beat, had = [...beats, ...LIB].find(y => !off(y) && canon(y.bars) === canon(b.bars)); location.hash = had && had.x ? 'exercises' : 'beats'; go(); if (had) { stopBeat(); beat = had; only = half = -1; editing = false; showBeat(); } else { newBeat({ name: String(b.name), bpm: Math.max(30, Math.min(240, +b.bpm || 70)), bars: b.bars }); editing = false; showBeat(); } };
 $('eadd').onchange = async e => { const f = [...e.target.files], id = bandCur; e.target.value = ''; if (!f.length) return; const c = {}; let n = Date.now(); for (const b of await toBlobs(f)) { if (b.size > BIGGEST) { say('One of those files is too large to share. Try photos instead.', true); continue; } const h = await digest(b); if (!await put('sheet', 'band:' + h, b)) say('This device is out of space, so the page may be lost when you close the app.', true); c['p:' + h] = { type: b.type, size: b.size, n: n++ }; } bandSet(id, c); bandPages(); };
@@ -582,7 +607,7 @@ $('bkeyf').onsubmit = async e => {
 $('bandnow').onclick = () => bandSync(); $('bandname').onchange = e => { band.name = stamp(band.name, e.target.value.trim()); jot('drum-band', band); bandTab(); bandSoon(); };
 $('bandback').onclick = () => { for (const k in band.songs) if (bandSong(k).gone) bandSet(k, { gone: null }); bandTab(); say('They are back in the band list.'); };
 $('bandoff').onclick = async () => { const b = $('bandoff'); if (b.textContent !== 'Tap again to leave') { b.textContent = 'Tap again to leave'; setTimeout(() => b.textContent = 'Leave on this device', 4000); return; } await bandSync(); if (bandBad && !bandHalt) return say('The latest changes are not shared yet, so nothing was removed. ' + bandBad, true);
-  for (const k in band.songs) for (const f of bandSong(k).pages) await drop('sheet', 'band:' + f.h); bandKey = ''; clearTimeout(bandT); band = bandJoin({}, {}); bandCur = bandDrawn = ''; bandLast = 0; bandBad = ''; try { localStorage.removeItem('drum-band-key'); localStorage.removeItem('drum-band'); } catch {} if (tab === 'e') tab = 's'; bandTab(); bandState(); list(); say('The band list is off this device. The others still have it.'); };
+  for (const k in band.songs) for (const f of bandSong(k).pages) await drop('sheet', 'band:' + f.h); for (const x of bandSongs()) { const s = copyOf(x); if (s && x.loops.length) { (s.sections ||= []).push(...x.loops.map(l => ({ n: l.n, a: l.a, b: l.b }))); put('meta', s.id, s); } } bandKey = ''; clearTimeout(bandT); band = bandJoin({}, {}); if (song) secs(); bandCur = bandDrawn = ''; bandLast = 0; bandBad = ''; try { localStorage.removeItem('drum-band-key'); localStorage.removeItem('drum-band'); } catch {} if (tab === 'e') tab = 's'; bandTab(); bandState(); list(); say('The band list is off this device. The others still have it.'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (bandT) bandSync(); } else if (Date.now() - bandLast > 5000) bandSync(); }); addEventListener('online', () => bandSync()); setInterval(() => { if (document.hidden) return; bandState(); if (!bandHalt && Date.now() - bandLast > 45000) bandSync(); }, 15000);
 
 /* beats from another device: new ones are added, and where both have one the latest change wins. Nothing is deleted. */
@@ -676,18 +701,18 @@ function parts() {
 }
 function rate(r) { r = Math.max(25, Math.min(150, r)); song.rate = r; send({ rate: r / 100 }); $('sp').textContent = r + '%'; document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r)); bpmNote(); saveMeta(); }
 const bpmNote = () => $('now').textContent = song.bpm ? `${Math.round(song.bpm * song.rate) / 100} BPM at ${song.rate}% speed. Detected tempo is an estimate.` : 'No tempo yet. Tap along or find it.';
-function click() { $('bpm').value = song.bpm || ''; $('clk').setAttribute('aria-pressed', +$('cv').value > 0); send({ click: song.bpm ? { period: 60 / song.bpm * SR, offset: song.offset * SR, vol: +$('cv').value } : { period: 0, offset: 0, vol: 0 } }); bpmNote(); draw(); }
+function click() { $('bpm').value = song.bpm || ''; $('clk').setAttribute('aria-pressed', +$('cv').value > 0); send({ click: song.bpm ? { period: 60 / song.bpm * SR, offset: song.offset * SR, vol: +$('cv').value } : { period: 0, offset: 0, vol: 0 } }); bpmNote(); draw(); ties(); }
 const setBpm = b => { if (b >= 30 && b <= 300) { song.bpm = Math.round(b * 100) / 100; song.offset ||= 0; click(); saveMeta(); } else click(); };
 const snap = t => { if (!$('snap').checked || !song.bpm) return t; const p = 60 / song.bpm; return Math.round((t - song.offset) / p) * p + song.offset; };
 function loopSet(l, on = true) {
   if (l) { l = [Math.max(0, l[0]), Math.min(len, l[1])]; if (l[1] - l[0] < .2) l = null; }
   song.loop = l; song.loopOn = !!(l && on); send({ loop: song.loopOn ? l.map(x => Math.round(x * SR)) : null });
-  for (const b of [$('loop'), $('loop2')]) { b.setAttribute('aria-pressed', song.loopOn); b.textContent = song.loopOn ? 'Loop on' : 'Loop off'; } $('save').disabled = !l;
+  for (const b of [$('loop'), $('loop2')]) { b.setAttribute('aria-pressed', song.loopOn); b.textContent = song.loopOn ? 'Loop on' : 'Loop off'; } $('save').disabled = $('savee').disabled = !l;
   document.querySelectorAll('[data-n]').forEach(b => b.disabled = !l);
   $('hint').hidden = !!(song.sections || []).length; $('lt').textContent = l ? `${fmt1(l[0])} to ${fmt1(l[1])}${song.bpm ? ', about ' + Math.round((l[1] - l[0]) * song.bpm / 60) + ' beats' : ''}` : 'No section selected. Drag across the sound above, or tap Start here and End here while it plays.';
   draw(); saveMeta();
 }
-function secs() { $('secs').replaceChildren(...(song.sections || []).map((x, i) => { const s = document.createElement('span'), a = document.createElement('button'), b = document.createElement('button'); a.textContent = x.n; b.textContent = '×'; b.ariaLabel = 'Remove ' + x.n; a.onclick = () => { loopSet([x.a, x.b]); seek(x.a); }; b.onclick = () => { song.sections.splice(i, 1); secs(); saveMeta(); }; s.append(a, b); return s; })); }
+function secs() { $('secs').replaceChildren(...(song.sections || []).map((x, i) => { const s = document.createElement('span'), a = document.createElement('button'), b = document.createElement('button'); a.textContent = x.n; b.textContent = '×'; b.ariaLabel = 'Remove ' + x.n; a.onclick = () => { loopSet([x.a, x.b]); seek(x.a); }; b.onclick = () => { song.sections.splice(i, 1); secs(); saveMeta(); }; s.append(a, b); return s; })); ties(); }
 $('play').onclick = play; $('back').onclick = () => seek(state.pos - 5);
 document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => rate(+b.dataset.r)); $('slower').onclick = () => rate(song.rate - 5); $('faster').onclick = () => rate(song.rate + 5);
 $('seta').onclick = () => { const a = snap(pos()), e = song.loop ? song.loop[1] : 0; loopSet([a, e > a + .2 ? e : a + (song.bpm ? 480 / song.bpm : 4)]); };
