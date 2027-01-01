@@ -120,7 +120,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
  <p id="now" class="soft"></p><label class="f">Click<input id="cv" type="range" min="0" max="1" step="0.01" value="0"></label>
  <div class="row"><button id="one">Beat 1 is here</button><button id="find">Find BPM again</button></div><label class="c"><input id="ci" type="checkbox">Count me in, 4 beats</label>
 </section></div>
-<div id="found" class="sec"><h2>The beat in this song</h2><p id="fnote" class="soft"></p><div class="row"><button id="work">Work out the beat</button><button class="nt">Show notation</button><button id="fsave" hidden>Save to Beats</button></div><div class="paper" id="fpaper" hidden></div></div>
+<div id="found" class="sec"><h2>The beat in this song</h2><p id="fnote" class="soft"></p><div class="row"><button id="work">Work out the beat</button><button class="nt">Show notation</button><button id="fsave" hidden>Save to Beats</button><button id="fopen" hidden>Open in Beats</button><button id="fswap" hidden></button></div><div class="paper" id="fpaper" hidden></div></div>
 <div id="sheet" class="sec"><div class="row sp"><h2>Sheet music</h2><div class="row"><button id="small">Smaller</button><button id="big">Larger</button><label class="btn">Add PDF or photos<input id="addsheet" type="file" multiple accept="application/pdf,image/*"></label></div></div>
 <p id="sheetnote" class="soft"></p><div id="pages"></div></div><p id="saved" class="soft" style="padding-top:28px"></p>
 </main>
@@ -289,7 +289,7 @@ function meta() {
   put1('bnote', (prog[beat.id] || {}).n); cup('bcup', beat); now('b', beat); const l = (prog[beat.id] || {}).l, on = linked(beat), opts = [new Option('None', '')]; for (const s of songs) if (s.id !== 'demo') opts.push(new Option(s.name, s.id, false, s === on)); if (l && !on) opts.push(new Option(l.name + ' (not on this device)', l.id, false, true)); $('blink').replaceChildren(...opts); $('bgo').hidden = !on; $('bgo').textContent = on ? 'Open ' + on.name : '';
   if (!song) return; put1('snote', (prog[song.id] || {}).n); cup('scup', song); now('s', song); const sel = document.createElement('select'); sel.id = 'slink'; sel.ariaLabel = 'Link a beat to this song'; sel.append(new Option('Link a beat', '')); for (const b of [...beats, ...LIB]) if (!b.x && !off(b) && linked(b) !== song) sel.append(new Option(b.name, b.id));
   sel.onchange = () => { mark(sel.value, { s: where([...beats, ...LIB].find(b => b.id === sel.value)), l: { id: song.id, name: song.name } }); meta(); };
-  $('slinks').replaceChildren(...[...beats, ...LIB].filter(b => !b.x && !off(b) && linked(b) === song).map(b => { const e = document.createElement('button'); e.textContent = 'Beat: ' + b.name; e.onclick = () => { beat = b; only = half = -1; editing = false; location.hash = 'beats'; go(); }; return e; }), ...(song.id === 'demo' ? [] : [sel]));
+  $('slinks').replaceChildren(...[...beats, ...LIB].filter(b => !b.x && !off(b) && linked(b) === song).map(b => { const e = document.createElement('button'); e.textContent = 'Beat: ' + b.name; e.onclick = () => { beat = b; only = half = -1; editing = false; location.hash = 'beats'; go(); }; return e; }), ...(song.id === 'demo' ? [] : [sel])); found();
 }
 const curOf = t => t === 'b' ? beat : song;
 document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [t, k] = b.dataset.mv.split(':'); b.closest('details').open = false; if (curOf(t)) moveTo(curOf(t).id, k); });
@@ -1020,27 +1020,33 @@ function go() {
   const lost = LIB.filter(off).length; $('back0').hidden = !lost; $('backt').textContent = lost + (lost === 1 ? ' beat or exercise that came with the app is deleted.' : ' beats and exercises that came with the app are deleted.');
   if (b) { if (!!beat.x !== x || off(beat)) { stopBeat(); testEnd(); beat = items().find(y => y.id === seat[tab]) || inList('now')[0] || items()[0] || LIB.find(y => !!y.x === x); only = half = -1; editing = false; } seat[tab] = beat.id; }
   $('vs').setAttribute('aria-pressed', s); $('vb').setAttribute('aria-pressed', b && !x); $('vx').setAttribute('aria-pressed', x); $('gear').setAttribute('aria-pressed', v === 'settings');
-  if (e) { stopBeat(); testEnd(); if (bctx) bctx.suspend(); if (ctx) ctx.resume(); send({ play: false }); } else if (s) { stopBeat(); testEnd(); if (bctx) bctx.suspend(); if (ctx) ctx.resume(); loadSong(); } else { send({ play: false }); if (ctx) ctx.suspend(); if (b) { showBeat(); bestView(); setTimeout(() => sounds().catch(() => {}), 50); } else { stopBeat(); testEnd(); } } if (e) showBand(); list(); }
+  if (e) { stopBeat(); testEnd(); if (bctx) bctx.suspend(); if (ctx) ctx.resume(); send({ play: false }); } else if (s) { stopBeat(); testEnd(); if (bctx) bctx.suspend(); if (ctx) ctx.resume(); loadSong(); } else { send({ play: false }); if (ctx) ctx.suspend(); if (b) { showBeat(); bestView(); setTimeout(() => sounds().catch(() => {}), 50); } else { stopBeat(); testEnd(); } } if (e) showBand(); else if (s) found(); list(); }
 $('backb').onclick = () => { LIB.filter(off).forEach(b => mark(b.id, { s: 'lib' })); go(); say('They are back in your Library.'); };
 $('gear').onclick = () => { location.hash = location.hash === '#settings' ? VIEW[tab] : 'settings'; go(); }; $('menu').onclick = () => document.body.classList.toggle('open');
 $('vs').onclick = () => { location.hash = 'songs'; go(); }; $('vb').onclick = () => { location.hash = 'beats'; go(); }; $('vx').onclick = () => { location.hash = 'exercises'; go(); }; $('ve').onclick = () => { location.hash = 'band'; go(); }; addEventListener('hashchange', go);
 
 /* a song's own beat, read from its drum part */
+/* the version of this song's beat that was saved to Beats: saved from here, or linked with "For song". The last one changed wins. */
+const plainName = n => bare(String(n).replace(/^\s*\d+[\s.\-_]+/, '')), madeFrom = b => (/^From ([\s\S]+?)\. Tap Edit/.exec(b.tip || '') || [])[1];
+const songBeat = s => { const last = a => a.sort((x, y) => (y.at || 0) - (x.at || 0))[0], all = beats.filter(b => !b.x && !off(b) && !blank(b)), made = b => madeFrom(b) && plainName(madeFrom(b)) === plainName(s.name); return last(all.filter(b => made(b) && (!(prog[b.id] || {}).l || linked(b) === s))) || last(all.filter(b => linked(b) === s)); };
+let listening = false;
 function found() {
-  if (!song) return; const f = song.found; $('work').disabled = !song.split; $('fpaper').hidden = $('fsave').hidden = !f; $('work').textContent = f ? 'Work it out again' : 'Work out the beat';
-  $('fnote').textContent = !song.split ? 'Split the song into parts first. Then the app can read the pattern from the drums.' : f ? f.note : 'Reads the drums and writes the main beat as an 8-count. Loop a section first to get that section bar by bar.';
+  if (!song || listening) return; const m = songBeat(song), own = m && !song.guess, f = own ? { bars: m.bars } : song.found; $('work').disabled = !song.split; $('fpaper').hidden = !f; $('fsave').hidden = own || !f; $('work').hidden = !!own; $('fopen').hidden = !own; $('fswap').hidden = !m || !!own && !song.found && !song.split; $('fswap').textContent = own ? 'Show the app’s guess' : 'Show my version'; $('work').textContent = f ? 'Work it out again' : 'Work out the beat';
+  $('fnote').textContent = own ? 'Your version, “' + m.name + '”. Change it in Beats and it changes here too.' : !song.split ? 'Split the song into parts first. Then the app can read the pattern from the drums.' : f ? f.note : 'Reads the drums and writes the main beat as an 8-count. Loop a section first to get that section bar by bar.';
   if (f) { const v = staffView; staffView = fstaff; $('fpaper').innerHTML = sheetOf(f.bars, false, false); staffView = v; }
 }
 $('work').onclick = async () => {
-  const s = song; if (!s.split || busy) return; if (!s.bpm) return say('Set the BPM first: tap along or use Find BPM again.'); $('work').disabled = true; $('work').textContent = 'Listening to the drums…';
+  const s = song; if (!s.split || busy) return; if (!s.bpm) return say('Set the BPM first: tap along or use Find BPM again.'); listening = true; $('work').disabled = true; $('work').textContent = 'Listening to the drums…';
   const st = s.id === 'demo' ? demo()[1] : await getAudio(s.id, 1), w = worker(), l = s.loopOn ? s.loop : null;
   try { const r = await run(w, { job: 'beat', l: st[0], r: st[1], sr: SR, bpm: s.bpm, offset: s.offset, fixed: !!s.one, loop: l });
     if (!r) throw new Error('too few drum hits'); if (!s.one) s.offset = r.offset;
     s.found = { bars: r.bars, note: (l ? `Your loop, from ${fmt1(r.from)}, bar by bar.` : `The most common bar. It matches ${r.share}% of the song closely.`) + ' This is a good guess, not a perfect transcription: ghost notes and quick kicks are the likeliest misses. If the count starts in the wrong place, pause on beat 1 and tap “Beat 1 is here”, then run it again.' };
-    if (song === s) { click(); found(); } put('meta', s.id, s);
-  } catch (e) { say('Could not work out a beat: ' + e.message + '.'); if (song === s) found(); } w.terminate();
+    if (song === s) click(); put('meta', s.id, s);
+  } catch (e) { say('Could not work out a beat: ' + e.message + '.'); } listening = false; found(); w.terminate();
 };
-$('fsave').onclick = () => { newBeat({ name: song.name + ' beat', bpm: Math.max(30, Math.min(240, Math.round(song.bpm))), bars: song.found.bars, tip: 'From ' + song.name + '. Tap Edit to fix any hit that sounds wrong.' }); location.hash = 'beats'; go(); };
+$('fopen').onclick = () => { beat = songBeat(song); only = half = -1; editing = false; location.hash = 'beats'; go(); };
+$('fswap').onclick = () => { song.guess = !song.guess; found(); saveMeta(); };
+$('fsave').onclick = () => { const b = newBeat({ name: song.name + ' beat', bpm: Math.max(30, Math.min(240, Math.round(song.bpm))), bars: song.found.bars, tip: 'From ' + song.name + '. Tap Edit to fix any hit that sounds wrong.' }); mark(b.id, { s: 'now', l: { id: song.id, name: song.name } }); song.guess = false; saveMeta(); location.hash = 'beats'; go(); };
 
 /* the keyboard or a file button can make an iPad scroll the whole page, hiding the top bar with no way back */
 const settle = () => { const f = document.activeElement; if (f && /^(text|textarea|number|password)$/.test(f.type || '')) return; if (scrollX || scrollY || document.body.scrollTop) { scrollTo(0, 0); document.body.scrollTop = 0; } };
