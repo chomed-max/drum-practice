@@ -1033,7 +1033,7 @@ $('vs').onclick = () => { location.hash = 'songs'; go(); }; $('vb').onclick = ()
 /* a song's own beat, read from its drum part */
 /* the version of this song's beat that was saved to Beats: saved from here, or linked with "For song". The last one changed wins. */
 const plainName = n => bare(String(n).replace(/^\s*\d+[\s.\-_]+/, '')), madeFrom = b => (/^From ([\s\S]+?)\. Tap Edit/.exec(b.tip || '') || [])[1];
-const songBeat = s => { const last = a => a.sort((x, y) => (y.at || 0) - (x.at || 0))[0], all = beats.filter(b => !b.x && !off(b) && !blank(b)), made = b => madeFrom(b) && plainName(madeFrom(b)) === plainName(s.name); return last(all.filter(b => made(b) && (!(prog[b.id] || {}).l || linked(b) === s))) || last(all.filter(b => linked(b) === s)); };
+const songBeat = s => { const last = a => a.sort((x, y) => (y.at || 0) - (x.at || 0))[0], all = beats.filter(b => !b.x && !off(b) && !blank(b)), made = b => { const x = plainName(madeFrom(b) || ''), y = plainName(s.name); return !!x && (x === y || Math.min(x.length, y.length) > 7 && (x.includes(y) || y.includes(x))); }; return last(all.filter(b => made(b) && (!(prog[b.id] || {}).l || linked(b) === s))) || last(all.filter(b => linked(b) === s)); };
 let listening = false;
 function found() {
   if (!song || listening) return; const m = songBeat(song), own = m && !song.guess, f = own ? { bars: m.bars } : song.found; $('work').disabled = !song.split; $('fpaper').hidden = !f; $('fsave').hidden = own || !f; $('work').hidden = !!own; $('fopen').hidden = !own; $('fswap').hidden = !m || !!own && !song.found && !song.split; $('fswap').textContent = own ? 'Show the app’s guess' : 'Show my version'; $('work').textContent = f ? 'Work it out again' : 'Work out the beat';
