@@ -981,11 +981,15 @@ let kit, kitting; function sounds() {
     const res = await fetch('lib/kit.wav'); if (!res.ok) throw new Error('drum sounds'); const buf = await res.arrayBuffer(), off = new OfflineAudioContext(2, SR, SR), all = await new Promise((ok, no) => { const p = off.decodeAudioData(buf, ok, no); p && p.catch(no); }), k = {};
     const mk = (c, n) => new AudioBuffer({ numberOfChannels: c, length: n, sampleRate: SR });
     for (const g in TAKES) k[g] = TAKES[g].map(([a, n]) => { const b = mk(2, n); for (const c of [0, 1]) b.copyToChannel(all.getChannelData(c).subarray(a, a + n), c); return b; });
+    /* a small iPad speaker plays little of a kick's depth: bring up the beater click, and give the takes the same loudness */
+    try { k.k = await Promise.all(k.k.map(async b => { const o = new OfflineAudioContext(2, b.length, SR), s = o.createBufferSource(); s.buffer = b; let n = s; for (const [f, g, q] of [[420, 5, .8], [2800, 18, .7]]) { const e = o.createBiquadFilter(); e.type = 'peaking'; e.frequency.value = f; e.gain.value = g; e.Q.value = q; n.connect(e); n = e; } n.connect(o.destination); s.start(); return new Promise((ok, no) => { o.oncomplete = e => ok(e.renderedBuffer); const p = o.startRendering(); p && p.then && p.then(ok, no); }); }));
+      for (const b of k.k) { let e = 0; const d = [b.getChannelData(0), b.getChannelData(1)], m = SR * .05 | 0; for (const a of d) for (let i = 0; i < m; i++) e += a[i] * a[i]; const v = .32 / Math.sqrt(e / m / 2 || 1); for (const a of d) for (let i = 0; i < a.length; i++) a[i] *= v; } } catch {}
     const tick = (f, v) => { const b = mk(1, SR * .06 | 0), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = v * Math.sin(2 * Math.PI * f * i / SR) * Math.exp(-i / SR * 80); return [b]; };
     k.hi = tick(1760, .5); k.lo = tick(1175, .4); kit = k;
   })().catch(e => { kitting = null; throw e; });
 }
-const last = {}, fire = (n, t, v = 1) => { const a = kit[n]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last[n]) i = (i + 1) % a.length; last[n] = i; const s = bctx.createBufferSource(), g = bctx.createGain(); s.buffer = a[i]; g.gain.value = v; s.connect(g).connect(out); s.start(t); };
+let ring = null; // the kick still sounding: like on a real drum, the next stroke ends it, so two kicks in a row stay apart
+const last = {}, fire = (n, t, v = 1) => { const a = kit[n]; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last[n]) i = (i + 1) % a.length; last[n] = i; const s = bctx.createBufferSource(), g = bctx.createGain(); s.buffer = a[i]; g.gain.value = v; s.connect(g).connect(out); s.start(t); if (n === 'k') { if (ring && ring.c === bctx && ring.t < t - .02) ring.g.gain.setTargetAtTime(0, Math.max(ring.t, t - .004), .008); ring = { g, t, c: bctx }; } };
 const AHEAD = .45; // drums are queued this far ahead, so a busy page cannot make a hit late
 async function beatPlay() {
   if (bt) return stopBeat(); let c = beatAudio();
