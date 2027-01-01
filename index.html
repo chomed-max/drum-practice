@@ -93,7 +93,7 @@ details.m>div{position:absolute;right:0;top:50px;z-index:5;width:264px;backgroun
 </main>
 <main id="settings" hidden><h2 style="font-size:28px">Settings</h2>
 <section><h2>Beats and exercises on your other devices</h2><form id="keyf" style="display:grid;gap:8px"><label for="key" style="font-weight:600">Automatic sync</label><p class="soft">Paste your drum-beats key from GitHub. You do this once on each device.</p><div class="row"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 200px;min-width:0"><button id="keyb">Turn on sync</button></div></form>
-<div id="syncon" class="row" hidden><button id="syncnow">Sync now</button><button id="syncoff">Turn off on this device</button></div>
+<p id="syncs" class="soft" role="status" hidden></p><div id="syncon" class="row" hidden><button id="syncnow">Sync now</button><button id="syncoff">Turn off on this device</button></div>
 <p class="soft">You can also save all your beats and exercises to iCloud Drive as one file, as a backup or to open on another device.</p><div class="row"><button id="bsend">Copy beats to iPhone or iPad</button><label class="btn">Add beats from a file<input id="bget" type="file"></label></div></section>
 <section><h2>Band</h2><form id="bkeyf" style="display:grid;gap:8px"><label for="bkey" class="soft">Paste the band key to see the songs you share with your band. You do this once on each device.</label><div class="row"><input id="bkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 200px;min-width:0"><button id="bkeyb">Join the band</button></div></form>
 <div id="bandon" hidden style="display:grid;gap:12px"><p id="bandst" class="soft" role="status"></p><label class="g">Name on the tab<input id="bandname" type="text" autocomplete="off" maxlength="40"></label><div class="row"><button id="bandnow">Sync now</button><button id="bandback" hidden>Bring back deleted songs</button><button id="bandoff">Leave on this device</button></div></div></section>
@@ -482,14 +482,16 @@ async function sync() {
 function soon() { if (!key) return; clearTimeout(syncT); syncT = setTimeout(sync, 3000); }
 function showSync() {
   $('synct').hidden = !key; $('keyf').hidden = !!key && !halted; $('syncon').hidden = !key; const m = Math.floor((Date.now() - lastSync) / 60000);
-  const t = syncing ? 'Syncing beats…' : trouble || (lastSync ? 'Beats synced ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : 'earlier today') + (skipped ? '. Notation for ' + skipped + ' beat' + (skipped > 1 ? 's' : '') + ' is too large to sync' : '') : 'Waiting to sync'); if ($('synct').textContent !== t) $('synct').textContent = t;
+  const t = syncing ? 'Syncing beats…' : trouble || (lastSync ? 'Beats synced ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : 'earlier today') + (skipped ? '. Notation for ' + skipped + ' beat' + (skipped > 1 ? 's' : '') + ' is too large to sync' : '') : 'Waiting to sync'); for (const i of ['synct', 'syncs']) if ($(i).textContent !== t) $(i).textContent = t; $('syncs').hidden = !key;
 }
 $('keyf').onsubmit = async e => {
   e.preventDefault(); const k = $('key').value.trim(); if (!k) return say('Paste your key first.'); if (!/^[\w-]+$/.test(k)) return say('That does not look like a GitHub key. Copy it again from GitHub.', true); $('keyb').disabled = true; $('keyb').textContent = 'Checking…';
   try { await checkKey(k); key = k; $('key').value = ''; trouble = ''; try { localStorage.setItem('drum-key', k); } catch {} await sync(); say(trouble || 'Sync is on. Your beats now update by themselves.', !!trouble); } catch (x) { say(x.message, true); }
   $('keyb').disabled = false; $('keyb').textContent = 'Turn on sync'; showSync();
 };
-$('syncnow').onclick = () => { if (bt) return say('Stop the beat first, then sync.'); sync(); };
+/* a tap on Sync now always shows that it was felt, and says how it ended */
+const syncTaps = {}, pressed = async (b, run, end) => { const n = syncTaps[b.id] = (syncTaps[b.id] || 0) + 1, t = Date.now(); b.style.opacity = '.55'; b.textContent = 'Syncing…'; run(); while ((b.id === 'bandnow' ? bandBusy : syncing) && Date.now() - t < 20000 || Date.now() - t < 500) await new Promise(ok => setTimeout(ok, 100)); if (syncTaps[b.id] !== n) return; b.style.opacity = ''; b.textContent = 'Sync now'; if (!$('settings').hidden) say(end()); };
+$('syncnow').onclick = () => { if (bt) return say('Stop the beat first, then sync.'); pressed($('syncnow'), sync, () => trouble || 'Beats and exercises are up to date.'); };
 $('syncoff').onclick = () => { key = ''; trouble = ''; lastSync = 0; clearTimeout(syncT); try { localStorage.removeItem('drum-key'); } catch {} showSync(); say('Sync is off on this device. Your beats are still here.'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (syncT) { clearTimeout(syncT); syncT = 0; sync(); } } else if (Date.now() - lastSync > 5000) sync(); });
 addEventListener('online', () => sync()); setInterval(() => { if (document.hidden) return; showSync(); if (!state.playing && !bt && !halted && Date.now() - lastSync > 60000) sync(); }, 30000);
@@ -601,7 +603,7 @@ $('bkeyf').onsubmit = async e => {
     bandKey = k; $('bkey').value = ''; bandHalt = false; try { localStorage.setItem('drum-band-key', k); } catch {} await bandSync(); bandTab(); if (bandBad) say(bandBad, true); else { location.hash = 'band'; go(); say('You are in. Changes here are shared with the whole band.'); } } catch (x) { say(x.message, true); }
   $('bkeyb').disabled = false; $('bkeyb').textContent = 'Join the band'; bandState();
 };
-$('bandnow').onclick = () => bandSync(); $('bandname').onchange = e => { band.name = stamp(band.name, e.target.value.trim()); jot('drum-band', band); bandTab(); bandSoon(); };
+$('bandnow').onclick = () => pressed($('bandnow'), bandSync, () => bandBad || 'The band list is up to date.'); $('bandname').onchange = e => { band.name = stamp(band.name, e.target.value.trim()); jot('drum-band', band); bandTab(); bandSoon(); };
 $('bandback').onclick = () => { for (const k in band.songs) if (bandSong(k).gone) bandSet(k, { gone: null }); bandTab(); say('They are back in the band list.'); };
 $('bandoff').onclick = async () => { const b = $('bandoff'); if (b.textContent !== 'Tap again to leave') { b.textContent = 'Tap again to leave'; setTimeout(() => b.textContent = 'Leave on this device', 4000); return; } await bandSync(); if (bandBad && !bandHalt) return say('The latest changes are not shared yet, so nothing was removed. ' + bandBad, true);
   for (const k in band.songs) for (const f of bandSong(k).pages) await drop('sheet', 'band:' + f.h); bandKey = ''; clearTimeout(bandT); band = bandJoin({}, {}); bandCur = bandDrawn = ''; bandLast = 0; bandBad = ''; try { localStorage.removeItem('drum-band-key'); localStorage.removeItem('drum-band'); } catch {} if (tab === 'e') tab = 's'; bandTab(); bandState(); list(); say('The band list is off this device. The others still have it.'); };
