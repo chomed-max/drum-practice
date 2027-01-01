@@ -526,7 +526,7 @@ function bandSoon() { if (!bandKey) return; clearTimeout(bandT); bandT = setTime
 async function bandRound() {
   const q = await hub('/contents/band.json', { key: bandKey, repo: BREPO }); if (!q.ok && q.status !== 404) throw new Snag('GitHub refused the request (' + q.status + '). The band list will try again later.');
   let far = null; if (q.ok) { try { far = JSON.parse(await (await fetch('data:application/json;base64,' + q.v.content.replace(/\s/g, ''))).text()); } catch { throw new Snag('The band list could not be read, so nothing was changed.', true); } if (far.v !== 1) throw new Snag('Someone in the band has a newer version of the app. Close and reopen the app to update it.', true); }
-  const was = canon(band), saved = far ? canon(far) : ''; band = bandJoin(band, far || {}); const here = canon(band); jot('drum-band', band); if (was !== here) { bandTab(); showBand(); if (tab === 'e') list(); }
+  const was = canon(band), saved = far ? canon(far) : ''; band = bandJoin(band, far || {}); const here = canon(band); jot('drum-band', band); if (was !== here) { bandTab(); showBand(); lyrics(); if (tab === 'e') list(); }
   const there = new Set; for (const s of Object.values((far || {}).songs || {})) for (const k in s) if (k.startsWith('p:') && s[k].v) there.add(k.slice(2));
   let fresh = false; for (const s of bandSongs()) for (const f of s.pages) { const got = await get('sheet', 'band:' + f.h);
     if (!got) { const g = await hub('/contents/pages/' + f.h, { raw: true, key: bandKey, repo: BREPO }); if (!g.ok) continue; const b = new Blob([g.v], { type: /pdf/.test(f.type) ? 'application/pdf' : 'image/jpeg' }); if (await digest(b) === f.h) { await put('sheet', 'band:' + f.h, b); if (s.id === bandCur) fresh = true; } }
@@ -1041,8 +1041,11 @@ $('vs').onclick = () => { location.hash = 'songs'; go(); }; $('vb').onclick = ()
    private storage like notes do. l = [[seconds or null, text]], where an empty text is a gap and [Chorus] is a heading. */
 let lyBand = false, lyMode = '', lySong = null, lyAt = -1, lyI = 0, lyHold = 0, lySeen = '';
 const lyKey = s => { const n = plainName(s.name), has = k => prog[k] && prog[k].l; if (has('ly:' + n)) return 'ly:' + n; return n.length > 7 && Object.keys(prog).find(k => { const m = k.slice(3); return k.startsWith('ly:') && has(k) && m.length > 7 && (m.includes(n) || n.includes(m)); }) || 'ly:' + n; };
-const lyOf = s => { const x = prog[lyKey(s)]; return x && Array.isArray(x.l) ? x.l.filter(y => Array.isArray(y)).map(y => [typeof y[0] === 'number' && isFinite(y[0]) ? y[0] : null, String(y[1] ?? '')]) : []; };
-const sung = y => !!y[1] && !/^\[.*\]$/.test(y[1]), lyPut = l => { mark(lyKey(song), { s: 'lib', l: l && l.length ? l : undefined }); };
+/* a song that is on the band's list shares its lyrics through the band list, in the field ly. The newest of the two copies counts. */
+const lyBandOf = s => bandKey && s && s.id !== 'demo' ? bandSongs().find(x => copyOf(x) === s) : undefined, lyShared = s => { const x = lyBandOf(s), f = x && band.songs[x.id].ly; return f ? { l: f.v, at: f.at || 0 } : undefined; };
+function lyShare() { const x = lyBandOf(song), p = x && prog[lyKey(song)], f = x && band.songs[x.id].ly; if (!p || !p.at || p.at <= (f ? f.at || 0 : 0) || !p.l && !f) return; band.songs[x.id].ly = { v: p.l || null, at: p.at }; jot('drum-band', band); bandSoon(); }
+const lyOf = s => { const own = prog[lyKey(s)], far = lyShared(s), x = far && far.at > ((own || {}).at || 0) ? far : own; return x && Array.isArray(x.l) ? x.l.filter(y => Array.isArray(y)).map(y => [typeof y[0] === 'number' && isFinite(y[0]) ? y[0] : null, String(y[1] ?? '')]) : []; };
+const sung = y => !!y[1] && !/^\[.*\]$/.test(y[1]), lyPut = l => { const k = lyKey(song), far = lyShared(song); mark(k, { s: 'lib', l: l && l.length ? l.map(y => [...y]) : undefined }); if (far && prog[k].at <= far.at) { prog[k].at = far.at + 1; jot('drum-prog', prog); } };
 function lyParse(text, old) { // plain words, or words that already carry their times: [01:23.45] line
   const out = [], stamped = /^\s*((?:\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]\s*)+)(.*)$/, rows = text.replace(/\r\n?/g, '\n').split('\n'), lrc = rows.some(x => stamped.test(x));
   for (const x of rows) { const m = stamped.exec(x); if (m) { for (const s of m[1].matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g)) out.push([+s[1] * 60 + +s[2] + (s[3] ? +('0.' + s[3]) : 0), m[2].trim()]); } else if (!(lrc && /^\s*(\[[a-z#]+:.*\])?\s*$/i.test(x))) out.push([null, x.trim().slice(0, 300)]); }
@@ -1050,11 +1053,11 @@ function lyParse(text, old) { // plain words, or words that already carry their 
   while (out.length && !out[0][1]) out.shift(); while (out.length && !out.at(-1)[1]) out.pop(); return out.filter((y, i) => y[1] || out[i - 1][1]).slice(0, 600);
 }
 function lyrics() {
-  if (!song) return; $('ly').hidden = song.id === 'demo'; if (lySong !== song) { lySong = song; lyMode = ''; lySeen = ''; $('lytext').value = ''; } if (lyMode) return;
-  const l = lyOf(song), n = l.filter(sung), timed = n.filter(y => y[0] !== null).length;
+  if (!song) return; $('ly').hidden = song.id === 'demo'; if (lySong !== song) { lySong = song; lyMode = ''; lySeen = ''; $('lytext').value = ''; } if (lyMode) return; lyShare();
+  const l = lyOf(song), n = l.filter(sung), timed = n.filter(y => y[0] !== null).length, b = lyBandOf(song);
   $('lyform').hidden = !!n.length; $('lycancel').hidden = true; $('lytime').hidden = true; $('lybox').hidden = $('lym').hidden = !n.length; $('lygo').hidden = !n.length || timed === n.length; $('lygo').textContent = timed ? 'Carry on timing' : 'Time the lines'; $('lyearly').hidden = $('lylate').hidden = $('lyagain').hidden = !timed;
-  $('lyhelp').textContent = !n.length ? 'Find the words, copy them and paste them here. Then tap once per line while the song plays, and they will follow it from then on.' : !timed ? 'Next: tap Time the lines, and tap once each time a new line starts.' : timed < n.length ? timed + ' of ' + n.length + ' lines are timed.' : ''; $('lyhelp').hidden = !$('lyhelp').textContent;
-  const b = bandSongs().find(x => copyOf(x) === song); $('lyfind').href = 'https://www.google.com/search?q=' + encodeURIComponent((song.name.replace(/^\s*\d+[\s.\-_]+/, '') + ' ' + (b ? b.artist : '')).trim() + ' lyrics');
+  $('lyhelp').textContent = !n.length ? 'Find the words, copy them and paste them here. Then tap once per line while the song plays, and they will follow it from then on.' : !timed ? 'Next: tap Time the lines, and tap once each time a new line starts.' : timed < n.length ? timed + ' of ' + n.length + ' lines are timed.' : ''; if (b) $('lyhelp').textContent = ($('lyhelp').textContent + (n.length ? ' Everyone in the band sees these lyrics.' : ' The whole band will see them.')).trim(); $('lyhelp').hidden = !$('lyhelp').textContent;
+  $('lyfind').href = 'https://www.google.com/search?q=' + encodeURIComponent((song.name.replace(/^\s*\d+[\s.\-_]+/, '') + ' ' + (b ? b.artist : '')).trim() + ' lyrics');
   const seen = JSON.stringify(l); if (seen === lySeen) return; lySeen = seen; lyAt = -2; let gap = false;
   $('lybox').replaceChildren(...l.flatMap(y => { if (!y[1]) { gap = true; return []; } const e = document.createElement(sung(y) ? 'button' : 'p'); e.textContent = sung(y) ? y[1] : y[1].slice(1, -1); if (gap) e.className = 'gap'; gap = false; if (sung(y)) { if (y[0] === null) e.disabled = true; else { e.dataset.at = y[0]; e.onclick = () => { lyHold = 0; seek(y[0]); }; } } return [e]; }));
 }
@@ -1068,7 +1071,7 @@ function lyForm() { lyMode = 'edit'; $('lytext').value = lyOf(song).map(y => y[1
 const lyDone = () => { lyMode = ''; lySeen = ''; lyrics(); };
 $('lyedit').onclick = () => { $('lym').open = false; lyForm(); }; $('lycancel').onclick = lyDone;
 $('lysave').onclick = () => { const l = lyParse($('lytext').value, lyOf(song)); if (!l.some(sung)) return say('Paste the lyrics first.'); lyPut(l); $('lytext').value = ''; $('lytext').blur(); lyDone(); if (l.filter(sung).every(y => y[0] !== null)) say('The lyrics already have their times, so they will follow the song.'); };
-$('lydel').onclick = e => { if (e.target.dataset.sure) { $('lym').open = false; lyPut(null); lyDone(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to delete'; setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = 'Delete lyrics'; }, 4000); } };
+$('lydel').onclick = e => { if (e.target.dataset.sure) { $('lym').open = false; lyPut(null); lyDone(); } else { e.target.dataset.sure = 1; e.target.textContent = lyBandOf(song) ? 'Tap again to delete for everyone' : 'Tap again to delete'; setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = 'Delete lyrics'; }, 4000); } };
 for (const [i, d] of [['lyearly', -.25], ['lylate', .25]]) $(i).onclick = () => { lyPut(lyOf(song).map(y => [y[0] === null ? null : Math.max(0, Math.round((y[0] + d) * 100) / 100), y[1]])); lyrics(); say(d < 0 ? 'The words now come a quarter of a second earlier.' : 'The words now come a quarter of a second later.'); };
 /* timing: lyDraft is saved after every tap, so closing the app halfway loses nothing */
 let lyDraft = [], lyLines = [];
